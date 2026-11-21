@@ -44,6 +44,7 @@ bpy.ops.export_scene.gltf(
     filepath=os.path.join(out, "goblin-combat.glb"), export_format="GLB",
     export_yup=True, export_animations=True, export_animation_mode="ACTIONS",
     export_force_sampling=True, export_def_bones=False,
+    export_anim_slide_to_zero=True,
 )
 
 scene.render.engine = "CYCLES"

@@ -66,6 +66,11 @@ without reload.
 
 ## State at handover
 
+- Important correction: Three.js does not rewrite constant bone tracks
+  every frame. `Character.animatedPose` caches/restores rotations around
+  mixer updates so procedural arm/foot/spring edits never accumulate.
+  Test slopes and uneven supports, not just flat ground. The revised sword
+  guard is forward with a near-straight wrist (bake limit 12 degrees).
 - Latest topic (2026-11-22): goblin combat idle, `?character=goblin`.
   `make goblin-model` bakes and validates it entirely in Docker; native
   clips and grip sockets take priority over shared ones. Preview and armed
@@ -74,7 +79,7 @@ without reload.
   elbow plane and skips unnecessary flat-ground IK/stance locking.
   The global texture step needs host NumPy, absent in this session.
 - Branch `dev`, milestone `v0.3.0` tagged and pushed on 2026-11-20.
-- 288 tests pass. The owner validated the terrain, the bridges, the
+- 292 tests pass. The owner validated the terrain, the bridges, the
   character, the launch flow, the desktop demo and the web deployment.
 - The owner's machine: rootless Docker, accesses the dev server over
   Tailscale (HTTP, so WebGL 2; WebGPU needs a secure context). Keep the

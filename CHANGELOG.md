@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Repeated leg kicks on sloped ground: restore each bone's animation pose
+  before advancing the mixer, whose constant tracks skip unchanged writes.
+  Foot IK, arm adjustments and spring bones now start from that pose each
+  frame. Preserve the authored knee plane for tiny terrain corrections.
+- Goblin sword guard: move the grip in front of the body and prefer an
+  aligned wrist (under 12 degrees of bend, checked during the bake), also
+  used by armed walking/running. Rebuilt the model and preview exports.
 - Goblin idle elbow steps: keep a continuous elbow plane instead of the
   solver's two-degree search grid. Skip redundant foot IK on flat ground
   and avoid stance locking an already planted combat guard, removing knee

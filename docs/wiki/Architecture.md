@@ -408,6 +408,13 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   with the guard on the trunk and sword arm, preserving blade clearance.
   Already planted feet skip the redundant IK solve on flat ground, and
   combat guards do not use relaxed idle stance locking.
+  Procedural pose isolation (`Character.animatedPose`): cache bone rotations
+  immediately after the mixer, restore them before its next update, then
+  apply arm adjustments, foot IK and spring bones once. Three.js skips
+  writes for unchanged animation values, including constant tracks;
+  without this restore, procedural edits accumulate and legs kick on
+  slopes. Foot IK preserves the authored knee plane near a zero correction,
+  using a forward fallback only for straight legs.
   Before the foot IK, `ArmPose` (`actors/armPose.ts`) adjusts the arms of
   the clip pose with the character's `ArmStyle`: upper arms turned out
   about the forward axis (clear of a wide outfit), extra elbow bend

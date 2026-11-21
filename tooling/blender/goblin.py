@@ -86,9 +86,18 @@ class GoblinRig(pose_solver.Rig):
         if not hasattr(self, "guard_swivel"):
             self.guard_swivel = {}
         if s not in self.guard_swivel:
-            result = super().solve_arm(s, spec, root, hint, chest, delta, heads)
-            side = self.swivel[s]
-            self.guard_swivel[s] = math.atan2(base.cross(side).dot(axis), base.dot(side))
+            # The human solver favours blade direction and reach. For this
+            # long hand, also prefer a straight wrist over a sideways bend.
+            def cost(angle):
+                side = Matrix.Rotation(angle, 3, axis) @ base
+                result = self.arm_at(s, spec, root, side, chest, delta, heads)
+                bend = math.degrees(result["forearm"].angle(result["hand"].col[0]))
+                return ((result["error"] / 10) ** 2 + (result["inside"] / 0.01) ** 2
+                        + (result["shoulder"] / 0.1) ** 2 + (bend / 12) ** 2
+                        + 0.4 * (result["twist"] / pose_solver.ROLL_LIMIT) ** 2
+                        + 0.1 * angle ** 2)
+            angles = [math.radians(a) for a in range(-100, 101)]
+            self.guard_swivel[s] = min(angles, key=cost)
         side = Matrix.Rotation(self.guard_swivel[s], 3, axis) @ base
         result = self.arm_at(s, spec, root, side, chest, delta, heads)
         self.swivel[s], self.roll[s] = side, result["twist"]
@@ -111,10 +120,10 @@ def build(source):
             spine=(3, 6 + breath, 0),
             chest=(3, 3 + breath, -0.5 * shift),
             head=(-22 + shift, -5 - breath, 0),
-            R_grip=P(-0.17, 0.21 + 0.006 * shift, 0.555 - 0.004 * breath),
-            R_axis=V(-0.12, 0.65, 0.75 + 0.015 * breath),
+            R_grip=P(-0.10, 0.23 + 0.004 * shift, 0.45 - 0.003 * breath),
+            R_axis=V(0.04, 0.65, 0.76 + 0.015 * breath),
             R_free=0.0,
-            R_pole=V(-0.7, -0.3, -0.7),
+            R_pole=V(-0.7, -0.4, -0.2),
             L_grip=P(0.18, 0.14, 0.57 - 0.004 * breath),
             L_pole=V(0.8, -0.2, -0.5),
             R_ankle=P(-0.13, 0.11, rig.head("R_Foot").z),
@@ -171,11 +180,13 @@ def validate(arm, rig):
     warnings = sorted(set(w.split(": ", 1)[1] for w in rig.warnings))
     print(f"goblin: foot drift {drift:.6f}, loop seam {seam:.6f}, reach {rig.overreach:.6f}")
     print(f"goblin: largest idle rotation step {largest_step:.3f} degrees/frame")
+    print(f"goblin: wrist {rig.report[CLIP]}")
     for warning in warnings:
         print("goblin warning:", warning)
     assert drift < 0.0001 and seam < 0.0001, "Guard must loop with planted feet"
     assert not warnings, "Guard violates the pose solver's checks"
     assert largest_step < 0.5, "Idle contains a visible rotation step"
+    assert rig.report[CLIP]["wrist_bend"] < 12, "Sword wrist must stay close to the forearm line"
 
 
 if __name__ == "__main__":

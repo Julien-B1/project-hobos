@@ -95,6 +95,10 @@ without the duplicate closing pose. Assemble with
 The bake checks foot drift, the loop seam, reach, joint limits and idle
 rotation steps (below 0.5 degrees/frame). The goblin model includes
 `goblin_walk` and `goblin_run`: the shared gait with an armed upper body.
+The guard bake also limits wrist bend to 12 degrees; its grip is in front
+of the body. Runtime regression tests exercise constant tracks and repeated
+foot corrections on a slope at different character headings; a flat-ground
+animation-only check cannot detect accumulation of procedural rotations.
 For a posed run preview, set `GOBLIN_PREVIEW_CLIP=goblin_run` and
 `GOBLIN_PREVIEW_FRAME=12` inside the container when invoking
 `tooling/blender/preview_goblin.py`.

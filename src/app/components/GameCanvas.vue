@@ -37,9 +37,9 @@ import swordUrl from '@/assets/models/sword.glb?url'
 import staffUrl from '@/assets/models/staff.glb?url'
 
 /**
- * Character models: file, clips of the shared animation library (idle:
- * looking around, walk, run) and arm
- * style (the wizard holds her arms clear of the skirt; both swing loosely).
+ * Character models and clip selection. The goblin carries its own armed
+ * idle/walk/run; the wizard and fighter use the shared library with an arm
+ * style (the wizard holds her arms clear of the skirt).
  */
 const CHARACTERS = {
   goblin: {

@@ -2,6 +2,17 @@
 
 ## Goblin combat idle (2026-11-22)
 
+- Leg kicks persisted on slopes: the previous flat-ground checks missed
+  that Three.js `PropertyMixer.apply` skips unchanged values. IK edits on
+  constant bone tracks accumulated. Cache the animation rotations before
+  procedural layers and restore them before the next mixer update.
+- Tiny non-zero terrain offsets changed the knee plane abruptly because
+  of a fixed forward bias. Preserve the authored plane; use a forward
+  fallback only when the animated leg is straight.
+- Sword wrist bent outward: lower/centre the grip in front of the body,
+  prefer a straight wrist when choosing the fixed elbow swivel, and check
+  wrist bend at bake time (limit 12 degrees).
+
 - Idle right arm snapped when the elbow search moved by its two-degree
   grid step: keep a fixed swivel relative to the smoothly varying pole.
 - Left knee snapped when flat-ground IK solved an already planted pose:

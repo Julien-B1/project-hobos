@@ -2,8 +2,9 @@
  * Foot IK: plants an animated character's feet on uneven ground.
  *
  * Layer: render. Runs after the animation mixer, every frame, on the pose
- * it produced (the mixer rewrites the bones each frame, so nothing
- * accumulates). The clips are authored on flat ground; per foot:
+ * it produced. The caller restores the animation pose before each mixer
+ * update: unchanged tracks are not rewritten by Three.js. The clips are
+ * authored on flat ground; per foot:
  * 1. the ground under the animated foot is probed; the foot should stay
  *    as high above it as the clip holds it above the character's origin
  *    (the ground under the body's centre);
@@ -254,7 +255,14 @@ export class FootIk {
     S.subVectors(C, A).normalize()
     V.addScaledVector(S, -V.dot(S)) // knee offset from the hip-ankle line
     if (V.dot(AXIS) < 0) V.addScaledVector(AXIS, -V.dot(AXIS)) // drop its backward part
-    V.addScaledVector(AXIS, 0.02).addScaledVector(U, -V.dot(U)).normalize()
+    // Keep the authored knee plane for small terrain corrections. A fixed
+    // forward bias changes that plane abruptly as soon as an identity solve
+    // becomes non-zero. Only a straight leg needs a fallback direction.
+    V.addScaledVector(U, -V.dot(U))
+    if (V.lengthSq() < 1e-10) {
+      V.copy(AXIS).addScaledVector(U, -AXIS.dot(U))
+    }
+    V.normalize()
     // Knee position: along hip-target, then out towards the pole.
     const along = (upper * upper - lower * lower + reach * reach) / (2 * reach)
     const out = Math.sqrt(Math.max(0, upper * upper - along * along))

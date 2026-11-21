@@ -29,6 +29,7 @@ import {
   type AnimationClip,
   type Material,
   type Object3D,
+  type Quaternion,
   type Texture,
 } from 'three/webgpu'
 import { encodeOutput } from '../outputEncoding'
@@ -153,6 +154,8 @@ export class Character implements CutSupported {
   readonly root = new Group()
   private readonly model: Object3D
   private readonly mixer: AnimationMixer
+  /** Bone rotations before procedural layers, restored before the next mixer update. */
+  private readonly animatedPose: { readonly bone: Object3D; readonly rotation: Quaternion }[] = []
   private readonly idle: AnimationAction
   /** Shared library clips and model-authored clips for this character. */
   private readonly clips: readonly AnimationClip[]
@@ -272,6 +275,9 @@ export class Character implements CutSupported {
     this.feet = new FootIk(this.model, this.model)
     // Stance: the idle clip's first frame.
     this.mixer.update(0)
+    this.model.traverse((bone) => {
+      if (bone.type === 'Bone') this.animatedPose.push({ bone, rotation: bone.quaternion.clone() })
+    })
     this.feet.captureStance()
 
     this.ring = decal(new RingGeometry(RING_RADIUS * 0.82, RING_RADIUS, 48), this.ringMaterial())
@@ -391,7 +397,12 @@ export class Character implements CutSupported {
    */
   update(dt: number, ground: GroundProbe): boolean {
     this.time += dt
+    // PropertyMixer skips writes for unchanged values, including constant
+    // tracks. Restore the previous animation result so IK/arm/spring edits
+    // cannot accumulate on a rotation that the mixer leaves untouched.
+    for (const { bone, rotation } of this.animatedPose) bone.quaternion.copy(rotation)
     this.mixer.update(dt)
+    for (const { bone, rotation } of this.animatedPose) rotation.copy(bone.quaternion)
     this.ringOpacity.value = 0.65 + 0.25 * Math.sin(this.time * 4)
     const moved = this.advance(dt, ground)
     if (moved || !this.placed) {

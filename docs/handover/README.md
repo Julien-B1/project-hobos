@@ -1,6 +1,6 @@
 # Handover pack
 
-Snapshot on **2026-11-22** (after `v0.3.0`, goblin combat idle), written to let a human or an AI
+Snapshot on **2026-11-22** (goblin guard and sloped-ground leg correction), written to let a human or an AI
 agent pick up the work without the original conversation.
 
 | File                                             | Content                                                                                                                  |

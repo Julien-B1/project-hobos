@@ -2,6 +2,12 @@
 
 ## Latest topic: goblin combat idle (2026-11-22)
 
+The owner's second feedback exposed constant-track IK accumulation on
+slopes; this is now fixed by restoring the mixer pose before each update.
+The knee plane stays continuous near a zero terrain correction. The sword
+guard is now in front, wrist almost straight. Awaiting artistic feedback
+on this revision; earlier flat-only checks missed the runtime fault.
+
 Implemented the requested sword guard and game selection; awaiting
 owner's artistic feedback. Rebuild with `make goblin-model`, preview with
 `make goblin-preview`. Walk/run now bake the shared lower-body gait with an armed upper body; other goblin

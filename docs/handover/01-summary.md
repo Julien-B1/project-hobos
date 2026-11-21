@@ -2,6 +2,14 @@
 
 ## Latest topic: goblin combat idle (2026-11-22)
 
+Follow-up: the owner still saw leg kicks and an outward sword wrist.
+The actual runtime fault was accumulated procedural edits on constant
+animation tracks (Three.js skips unchanged writes). `Character` now caches
+and restores the animation pose each frame. Foot IK preserves its authored
+knee plane near a zero terrain correction. Tests cover repeated corrections
+on slopes at different headings. The guard grip is moved forward and its
+wrist bend stays below 12 degrees (bake assertion).
+
 Selectable goblin (`?character=goblin`) with `sword.glb` in its right hand
 and a four-second `goblin_combat_idle`: crouched asymmetric guard,
 breathing, weight shifts, planted feet. `tooling/blender/goblin.py` uses

@@ -2,6 +2,14 @@
 
 ## Goblin combat idle (2026-11-22)
 
+Second feedback: owner supplied frames showing a foot kicked above the
+head and asked for a forward blade and a natural wrist. Reproduced leg
+snaps on slopes and uneven supports. Constant animation tracks were not
+overwriting procedural IK edits. Cache/restore the animation pose each
+frame, preserve the knee plane for tiny corrections, and lower/centre the
+grip with a wrist-bend-aware elbow choice. Add slope/constant-track tests
+and a wrist-bend bake assertion; refresh model and previews.
+
 The owner requested a combat idle for `goblin.glb` holding `sword.glb`,
 with freedom of implementation and headless Blender suggested. Added a
 four-second guard on its Mixamo rig, custom palm grip sockets, model-specific
