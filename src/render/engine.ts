@@ -479,6 +479,8 @@ export class Engine {
    * no such spot. Every model shares the skeleton of the animation library
    * (`actors/animationLibrary.ts`): its clips play as they are, only sized
    * to the model, and its weapon sockets are copied onto the model.
+   * Model-authored clips and sockets override library entries of the same
+   * name, without scaling their authored translations.
    */
   async spawnCharacter(
     spec: CharacterSpec,
@@ -495,7 +497,13 @@ export class Engine {
     ])
     const ratio = sizeRatio(library.scene, gltf.scene)
     const character = new Character(gltf.scene, {
-      clips: adaptClips(library.animations, library.scene, gltf.scene, ratio),
+      // Model-authored clips already fit this skeleton's proportions.
+      clips: [
+        ...adaptClips(library.animations, library.scene, gltf.scene, ratio).filter(
+          (clip) => !gltf.animations.some((own) => own.name === clip.name),
+        ),
+        ...gltf.animations,
+      ],
       names: spec.clips,
       rules: spec.rules,
       sockets: addSockets(library.scene, gltf.scene, ratio),

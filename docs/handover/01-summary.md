@@ -1,5 +1,19 @@
 # 1. Summary of the work done
 
+## Latest topic: goblin combat idle (2026-11-22)
+
+Selectable goblin (`?character=goblin`) with `sword.glb` in its right hand
+and a four-second `goblin_combat_idle`: crouched asymmetric guard,
+breathing, weight shifts, planted feet. `tooling/blender/goblin.py` uses
+the existing solver and validates foot drift, seam, reach and joints.
+The source GLB stays unchanged. Native clips and long-palm grip sockets
+take priority over shared entries. Armed walk/run bake the shared gait
+with the guard on the trunk and sword arm. Idle uses a continuous elbow
+plane and skips redundant flat-ground IK to avoid arm/knee snaps.
+`make goblin-model` builds it entirely in Docker. `make goblin-preview`
+exports an armed GLB, editable .blend and views (`VIDEO=1`: 96 frames).
+No dependencies or image changes. Owner's artistic feedback pending.
+
 Browser-first HD-2D voxel RPG prototype. Repository:
 <https://github.com/Julien-B1/project-hobos> (public; `master` holds only the
 README, all work is on `dev`).

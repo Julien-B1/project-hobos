@@ -7,8 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Goblin idle elbow steps: keep a continuous elbow plane instead of the
+  solver's two-degree search grid. Skip redundant foot IK on flat ground
+  and avoid stance locking an already planted combat guard, removing knee
+  snaps. Baked idle rotation steps must stay below 0.5 degrees/frame.
+
 ### Added
 
+- Selectable goblin (`?character=goblin`) holding the sword in its right
+  hand, with its own four-second `goblin_combat_idle`: crouched guard,
+  breathing, weight shifts and planted feet. Model-authored clips and grip
+  sockets take priority over shared ones. Armed walk/run clips reuse the shared
+  lower-body gait while keeping the sword clear of the torso and head.
+- `make goblin-model`: Docker-only build, with checks for foot drift, loop
+  seam, reach and joint limits. `make goblin-preview`: armed standalone
+  GLB, editable Blender scene and views (`VIDEO=1`: 96 frames at 24 fps).
 - Wizard character (`src/assets/models/wizard.glb`, Tripo rig with seven
   clips), the default: skirt panels, bell sleeves and long hair swing,
   lag behind and move aside for the legs. Spring bones

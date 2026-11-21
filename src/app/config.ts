@@ -71,7 +71,7 @@ export const config = {
  * - `?spawn=x,z` puts the character near cell (x, z) instead of near the
  *   map's home point (screenshots, debugging a spot).
  * - `?character=<id>` picks the character model (`wizard` by default,
- *   `fighter`).
+ *   `fighter`, `goblin`).
  * - `?pose=<clip>@<seconds>` freezes the character on a clip at a time
  *   (screenshots of a pose, debugging a clip).
  */
@@ -122,7 +122,7 @@ function parsePose(value: string | null): { clip: string; time: number } | undef
 }
 
 /** Character models (`src/assets/models/<id>.glb`). */
-export const CHARACTER_IDS = ['wizard', 'fighter'] as const
+export const CHARACTER_IDS = ['wizard', 'fighter', 'goblin'] as const
 
 /** One of {@link CHARACTER_IDS}. */
 export type CharacterModelId = (typeof CHARACTER_IDS)[number]
@@ -143,6 +143,7 @@ export interface CharacterAction {
  * the shared animation library, `src/assets/animations/humanoid.glb`).
  */
 export const CHARACTER_ACTIONS: Readonly<Record<CharacterModelId, readonly CharacterAction[]>> = {
+  goblin: [{ label: 'Combat idle', clip: 'goblin_combat_idle' }],
   fighter: [
     { label: 'Rest', clip: 'look_around.001' },
     { label: 'Draw', clip: 'sword_draw' },

@@ -30,6 +30,7 @@ import { createTestMap } from '@/core/generators/catalog'
 import type { SessionInfo } from '@/app/session'
 import fighterUrl from '@/assets/models/fighter.glb?url'
 import wizardUrl from '@/assets/models/wizard.glb?url'
+import goblinUrl from '@/assets/models/goblin.glb?url'
 import humanoidUrl from '@/assets/animations/humanoid.glb?url'
 import clipRules from '@/assets/animations/humanoid.clips.json'
 import swordUrl from '@/assets/models/sword.glb?url'
@@ -41,6 +42,15 @@ import staffUrl from '@/assets/models/staff.glb?url'
  * style (the wizard holds her arms clear of the skirt; both swing loosely).
  */
 const CHARACTERS = {
+  goblin: {
+    url: goblinUrl,
+    weapon: { url: swordUrl, kind: 'sword' },
+    clips: {
+      idle: 'goblin_combat_idle',
+      walk: 'goblin_walk',
+      run: 'goblin_run',
+    },
+  },
   wizard: {
     url: wizardUrl,
     weapon: { url: staffUrl, kind: 'staff' },
@@ -160,7 +170,10 @@ onMounted(async () => {
         {
           ...CHARACTERS[character],
           libraryUrl: humanoidUrl,
-          rules: clipRules satisfies ClipRules,
+          rules: {
+            ...clipRules,
+            goblin_combat_idle: { weapon: 'sword', loop: true },
+          } satisfies ClipRules,
           ...(flags.pose ? { pose: flags.pose } : {}),
         },
         flags.spawn ?? world.home,

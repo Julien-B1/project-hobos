@@ -32,6 +32,17 @@ function skeleton(height: number, socket = false): Group {
 }
 
 describe('animation library', () => {
+  it('keeps a model-authored grip and adds no duplicate on repeated loads', () => {
+    const library = skeleton(0.6, true)
+    const model = skeleton(0.5, true)
+    const own = model.getObjectByName('Socket_Grip_R')
+    if (!own) throw new Error('Missing test grip')
+    own.position.x = 0.078
+    expect(addSockets(library, model, 0.8).get(own.name)).toBe(own)
+    expect(addSockets(library, model, 0.8).get(own.name)).toBe(own)
+    expect(own.position.x).toBe(0.078)
+    expect(own.parent?.children.filter((o) => o.name === own.name)).toHaveLength(1)
+  })
   it('finds the hips and the size ratio of a model', () => {
     const library = skeleton(0.6)
     const model = skeleton(0.54)

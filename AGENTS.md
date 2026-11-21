@@ -48,6 +48,11 @@ GitHub wiki).
 
 ## Documentation duties
 
+Character assets: `make goblin-model` rebuilds the goblin alone, entirely
+in Docker, preserving its own combat idle and grip sockets.
+`make goblin-preview` exports an armed GLB, editable Blender scene and
+views (`VIDEO=1` for animation frames). `make models` rebuilds all assets.
+
 Update documentation **in the same commit** as the code:
 
 - TSDoc on every exported symbol (purpose, units: voxel or world, invariants).

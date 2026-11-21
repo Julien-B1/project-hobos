@@ -234,6 +234,10 @@ export class FootIk {
     leg.thigh.getWorldPosition(A)
     leg.shin.getWorldPosition(B)
     leg.foot.getWorldPosition(C)
+    // An authored planted pose on flat ground already satisfies the target.
+    // Solving it again would move the knee towards the procedural pole,
+    // especially when the toe-clearance pass switches on and off.
+    if (C.distanceToSquared(target) < 1e-10) return
     const upper = A.distanceTo(B)
     const lower = B.distanceTo(C)
     const reach = Math.min(

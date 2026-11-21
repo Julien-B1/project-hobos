@@ -343,10 +343,10 @@ def load_normalised(path, keep_actions=False, reset=True):
     return arm
 
 
-def export_model(path):
+def export_model(path, animations=False):
     """
-    Export the scene as a character model: skinned mesh, no clip (the game
-    takes them from the animation library), base colour texture only (the
+    Export the scene as a character model: skinned mesh, optional authored
+    clips (otherwise taken from the animation library), base colour texture only (the
     toon material uses no normal or metal-roughness map).
     """
     for mat in bpy.data.materials:
@@ -363,7 +363,10 @@ def export_model(path):
         export_format="GLB",
         export_yup=True,
         export_skins=True,
-        export_animations=False,
+        export_animations=animations,
+        export_animation_mode="ACTIONS",
+        export_force_sampling=True,
+        export_anim_slide_to_zero=True,
         export_def_bones=False,
         export_all_influences=False,
     )

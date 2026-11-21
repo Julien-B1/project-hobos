@@ -1,6 +1,6 @@
 # Handover pack
 
-Snapshot of the project on **2026-11-20** (milestone `v0.3.0`), written to let a human or an AI
+Snapshot on **2026-11-22** (after `v0.3.0`, goblin combat idle), written to let a human or an AI
 agent pick up the work without the original conversation.
 
 | File                                             | Content                                                                                                                  |

@@ -652,12 +652,12 @@ class Rig:
         return action
 
 
-def add_sockets(arm):
-    """Add the weapon sockets to the armature as bones (Y: axis, X: flat direction)."""
+def add_sockets(arm, rig=None):
+    """Add sockets as bones (Y: weapon axis, X: flat); optional rig fits custom palms."""
     import bpy
 
     bpy.context.view_layer.objects.active = arm
-    rig = Rig(arm)
+    rig = rig if rig is not None else Rig(arm)
     hand = rig.hand_rest["R"]
     grip = rig.head("R_Hand") + rig.grip_offset("R", hand)
     sockets = {

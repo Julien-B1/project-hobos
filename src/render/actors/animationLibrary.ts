@@ -1,5 +1,5 @@
 /**
- * Animation library: one skeleton and one set of clips for every character.
+ * Animation library: shared skeleton and clips, with model-authored overrides.
  *
  * Layer: render. Every character model is built on the reference humanoid
  * skeleton (`tooling/blender/humanoid.py`: Mixamo bone names, T-pose rest,
@@ -14,6 +14,7 @@
  * - {@link addSockets}: the weapon sockets (nodes named `Socket_*` under
  *   the library's bones: the right hand's grip, the sheaths) are copied
  *   under the character's own bones, their offsets scaled the same way.
+ *   A socket already authored on the model keeps its own grip offset.
  *
  * {@link ClipRule} is what the game knows about a clip beyond its tracks
  * (`humanoid.clips.json`, written with the library from
@@ -110,7 +111,8 @@ export function adaptClips(
 
 /**
  * Copy the library's weapon sockets under the same bones of `model`
- * (offsets scaled by `ratio`). Returns the new nodes by name.
+ * (offsets scaled by `ratio`). Keeps model-authored sockets, whose offsets
+ * fit its own proportions. Returns the sockets by name.
  */
 export function addSockets(
   library: Object3D,
@@ -122,8 +124,12 @@ export function addSockets(
     if (!bones.has(o.name)) bones.set(o.name, o)
   })
   const sockets = new Map<string, Object3D>()
+  for (const [name, node] of bones) {
+    if (name.startsWith(SOCKET_PREFIX)) sockets.set(name, node)
+  }
   library.traverse((o) => {
     if (!o.name.startsWith(SOCKET_PREFIX) || !o.parent) return
+    if (sockets.has(o.name)) return
     const bone = bones.get(o.parent.name)
     if (!bone) return
     const socket = new Object3D()

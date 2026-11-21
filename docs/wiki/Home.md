@@ -24,6 +24,9 @@ documentation; the repository README only covers setup and daily usage.
 
 ## Status
 
+Current character work includes a selectable goblin with its own sword
+combat idle (`?character=goblin`); see [[Architecture]].
+
 Details per version: `CHANGELOG.md` in the repository. A milestone is
 tagged `vX.Y.0`; its pre-releases for testers are `vX.Y.0-demo.N`
 (desktop builds attached to the GitHub release).

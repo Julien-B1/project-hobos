@@ -1,5 +1,22 @@
 # 4. Problems met and how they were solved
 
+## Goblin combat idle (2026-11-22)
+
+- Idle right arm snapped when the elbow search moved by its two-degree
+  grid step: keep a fixed swivel relative to the smoothly varying pole.
+- Left knee snapped when flat-ground IK solved an already planted pose:
+  skip identity solves and relaxed stance locking for armed combat idle.
+- Sword crossed the body/head during the unarmed run swing: bake native
+  armed walk/run with the shared gait and guard on the trunk and right arm.
+
+- Long palms put the human grip too near the wrist: authored a custom
+  socket and preserve model sockets when loading the library.
+- The old model pipeline strips clips: a dedicated goblin build keeps
+  its native guard; the runtime plays it without scaling translations.
+- Host NumPy is absent, stopping the global texture step. The goblin's
+  dedicated build keeps its original base colour texture and runs entirely
+  in Docker, with no new tools installed.
+
 Each entry: symptom, root cause, fix, and where the fix lives.
 
 ## Environment

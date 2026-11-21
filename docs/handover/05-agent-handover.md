@@ -52,7 +52,7 @@ Read this first, then [`AGENTS.md`](../../AGENTS.md). Talk to the owner in
 (random when absent) `&size=<n>` (river, default 40),
 `?cam=x,z,distance,yaw`, `?spawn=x,z`, `?time=dawn|...|late-night`,
 `?shadows=off|low|high`, `?grid=off`, `?hud=on`, `?mesher=blocky`,
-`?character=wizard|fighter`, `?forceWebGL=1`. The map picker (bottom right) switches map, seed and size
+`?character=wizard|fighter|goblin`, `?forceWebGL=1`. The map picker (bottom right) switches map, seed and size
 without reload.
 
 ## Builds and versions
@@ -66,8 +66,15 @@ without reload.
 
 ## State at handover
 
+- Latest topic (2026-11-22): goblin combat idle, `?character=goblin`.
+  `make goblin-model` bakes and validates it entirely in Docker; native
+  clips and grip sockets take priority over shared ones. Preview and armed
+  GLB/.blend exports: `make goblin-preview` (`VIDEO=1`: 96 frames).
+  Armed walk/run keep the sword out of the body. Idle uses a continuous
+  elbow plane and skips unnecessary flat-ground IK/stance locking.
+  The global texture step needs host NumPy, absent in this session.
 - Branch `dev`, milestone `v0.3.0` tagged and pushed on 2026-11-20.
-- 274 tests pass. The owner validated the terrain, the bridges, the
+- 288 tests pass. The owner validated the terrain, the bridges, the
   character, the launch flow, the desktop demo and the web deployment.
 - The owner's machine: rootless Docker, accesses the dev server over
   Tailscale (HTTP, so WebGL 2; WebGPU needs a secure context). Keep the

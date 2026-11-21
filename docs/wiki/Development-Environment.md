@@ -81,6 +81,24 @@ model work: `make models` runs `tooling/blender/<model>.py` when present;
 by hand, `make sh` then `blender -b --python script.py -- args`. Renders
 for a quick check work with Cycles on the CPU (no GPU in the container).
 
+`make goblin-model` builds the goblin alone, entirely in Docker, keeping
+its original base colour texture, embedded combat idle and grip sockets.
+It is also called by `make models`; the older texture step for the other
+models still needs host Python, NumPy and ffmpeg.
+
+`make goblin-preview` creates `tooling/.build/goblin-preview/`: four views,
+`goblin-combat.glb` (animated goblin with sword attached) and
+`goblin-combat.blend` (editable scene with camera, lights and stage).
+`make goblin-preview VIDEO=1` renders 96 frames, four seconds at 24 fps,
+without the duplicate closing pose. Assemble with
+`ffmpeg -framerate 24 -i tooling/.build/goblin-preview/idle-%03d.png -c:v libx264 -pix_fmt yuv420p tooling/.build/goblin-preview/goblin-combat.mp4`.
+The bake checks foot drift, the loop seam, reach, joint limits and idle
+rotation steps (below 0.5 degrees/frame). The goblin model includes
+`goblin_walk` and `goblin_run`: the shared gait with an armed upper body.
+For a posed run preview, set `GOBLIN_PREVIEW_CLIP=goblin_run` and
+`GOBLIN_PREVIEW_FRAME=12` inside the container when invoking
+`tooling/blender/preview_goblin.py`.
+
 ## Desktop demo
 
 `make release` packages the production build as desktop executables with

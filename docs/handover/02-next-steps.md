@@ -1,5 +1,13 @@
 # 2. What to continue
 
+## Latest topic: goblin combat idle (2026-11-22)
+
+Implemented the requested sword guard and game selection; awaiting
+owner's artistic feedback. Rebuild with `make goblin-model`, preview with
+`make goblin-preview`. Walk/run now bake the shared lower-body gait with an armed upper body; other goblin
+combat clips were not requested. The global `make models` still needs host
+NumPy (missing in this session); the goblin target works entirely in Docker.
+
 State on **2026-11-20**, after the `v0.3.0` milestone and the wizard
 character (validated by the owner).
 

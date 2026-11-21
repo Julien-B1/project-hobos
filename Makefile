@@ -23,7 +23,7 @@ RUN     := $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
 
-.PHONY: help image install up down test test-watch lint format format-check typecheck build preview check screenshots models clip-check clip-preview release deploy deploy-status deploy-logs deploy-restart deploy-down deploy-prune sh wiki-publish clean
+.PHONY: help image install up down test test-watch lint format format-check typecheck build preview check screenshots models goblin-model goblin-preview clip-check clip-preview release deploy deploy-status deploy-logs deploy-restart deploy-down deploy-prune sh wiki-publish clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -69,10 +69,11 @@ check: lint format-check typecheck test ## Lint + format check + type-check + te
 screenshots: ## Screenshots of the app in headless Chromium into screenshots/ (VIEWS=file.json for custom views)
 	$(RUN) node scripts/screenshots.mjs $(VIEWS)
 
-models: ## Rebuild src/assets/models/ from assets-src/models/ (Blender script per model if any, then host python3 + numpy + ffmpeg for the texture, then gltfpack)
+models: goblin-model ## Rebuild src/assets/models/ from assets-src/models/ (Blender script per model if any, then host python3 + numpy + ffmpeg for the texture, then gltfpack)
 	@mkdir -p tooling/.build
 	for f in assets-src/models/*.glb; do \
 	  name=$$(basename $$f); src=$$f; \
+	  if [ "$$name" = goblin.glb ]; then continue; fi; \
 	  script=tooling/blender/$${name%.glb}.py; \
 	  if [ -f $$script ]; then \
 	    $(RUN) blender -b --factory-startup --python $$script -- $$f tooling/.build/$${name%.glb}.blend.glb >/dev/null || exit 1; \
@@ -86,6 +87,14 @@ models: ## Rebuild src/assets/models/ from assets-src/models/ (Blender script pe
 	@mkdir -p src/assets/animations
 	$(RUN) blender -b --factory-startup --python tooling/blender/humanoid_library.py -- assets-src/models/wizard.glb tooling/.build/humanoid.glb src/assets/animations/humanoid.clips.json | grep -E "^(combat_clips|humanoid|library)" || true
 	$(RUN) pnpm exec gltfpack -i tooling/.build/humanoid.glb -o src/assets/animations/humanoid.glb -cc -kn
+
+goblin-model: ## Build the goblin with its own combat idle and sockets (Docker only; original base colour texture)
+	@mkdir -p tooling/.build
+	$(RUN) blender -b --factory-startup --python-exit-code 1 --python tooling/blender/goblin.py -- assets-src/models/goblin.glb tooling/.build/goblin.blend.glb
+	$(RUN) pnpm exec gltfpack -i tooling/.build/goblin.blend.glb -o src/assets/models/goblin.glb -cc -vpf -vtf -kn
+
+goblin-preview: ## Armed goblin .blend/.glb and four views in tooling/.build/goblin-preview/ (VIDEO=1 for a 24 fps loop)
+	$(RUN) blender -b --factory-startup --python-exit-code 1 --python tooling/blender/preview_goblin.py -- tooling/.build/goblin-preview $(if $(VIDEO),--video)
 
 clip-check: ## Numbers of the combat clips (wrists, reach, arms in the trunk): CLIPS="sword_draw ..." for a table per frame
 	$(RUN) blender -b --factory-startup --python tooling/blender/check_clips.py -- $(CLIPS) | grep -E "^(check|combat_clips|humanoid)"

@@ -40,6 +40,7 @@ describe('withMapParams', () => {
 
   it('falls back to the default character on unknown ids', () => {
     expect(readUrlFlags('?character=dragon').character).toBe('wizard')
+    expect(readUrlFlags('?character=goblin').character).toBe('goblin')
   })
 })
 

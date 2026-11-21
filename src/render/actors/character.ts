@@ -154,7 +154,7 @@ export class Character implements CutSupported {
   private readonly model: Object3D
   private readonly mixer: AnimationMixer
   private readonly idle: AnimationAction
-  /** All clips of the character (baked from the animation library). */
+  /** Shared library clips and model-authored clips for this character. */
   private readonly clips: readonly AnimationClip[]
   /** Action playing now (the target of the last cross-fade). */
   private current: AnimationAction
@@ -249,6 +249,8 @@ export class Character implements CutSupported {
     for (const action of [this.idle, this.walkAction, this.runAction])
       action.setLoop(LoopRepeat, Infinity)
     this.idle.play()
+    const idleRule = this.rules[names.idle]
+    if (this.weapon && idleRule?.weapon === this.weapon.kind) this.weapon.place('hand')
     this.current = this.idle
     this.standing = this.idle
     this.clips = clips
@@ -407,7 +409,7 @@ export class Character implements CutSupported {
     const rule = this.rules[clip.name]
     const time = this.current.time
     const relaxed =
-      this.current === this.idle ||
+      (this.current === this.idle && !rule?.weapon) ||
       this.current === this.walkAction ||
       this.current === this.runAction
     this.armsWeight += ((relaxed ? 1 : 0) - this.armsWeight) * Math.min(1, dt * ARMS_FADE_RATE)
@@ -419,7 +421,7 @@ export class Character implements CutSupported {
       this.root.position.y,
       ground,
       !this.hop && rule?.foot_ik !== false,
-      !this.walking && this.current === this.idle,
+      !this.walking && this.current === this.idle && !rule?.weapon,
     )
     const cast = rule?.cast
     const casting = cast && time >= (cast[0] ?? 0) && time <= (cast[1] ?? 0) ? 1 : 0
@@ -573,9 +575,14 @@ export class Character implements CutSupported {
     return true
   }
 
-  /** Back to the idle clip, the weapon put back in its sheath first. */
+  /** Back to idle; sheath the weapon unless the default idle uses it. */
   private rest(): boolean {
     const weapon = this.weapon
+    if (weapon && this.rules[this.idle.getClip().name]?.weapon === weapon.kind) {
+      this.standing = this.idle
+      this.fadeTo(this.idle)
+      return true
+    }
     const draw = weapon?.inHand
       ? this.clips.find((c) => c.name === `${weapon.kind}_draw`)
       : undefined

@@ -399,6 +399,15 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   (`actors/animationLibrary.ts`): `adaptClips` only scales the hips'
   moves by the hip height ratio, `addSockets` copies the sockets under
   the character's bones. Nothing is retargeted in the game.
+  Model-authored clips and sockets take priority over library entries of
+  the same name, without translation scaling. The goblin's four-second
+  `goblin_combat_idle` fits its short arms and long palms
+  (`tooling/blender/goblin.py`). Its sword starts in hand and stays drawn
+  when returning to idle. Combat idle bypasses relaxed arm adjustments;
+  the goblin's `goblin_walk` / `goblin_run` bake the shared lower-body gait
+  with the guard on the trunk and sword arm, preserving blade clearance.
+  Already planted feet skip the redundant IK solve on flat ground, and
+  combat guards do not use relaxed idle stance locking.
   Before the foot IK, `ArmPose` (`actors/armPose.ts`) adjusts the arms of
   the clip pose with the character's `ArmStyle`: upper arms turned out
   about the forward axis (clear of a wide outfit), extra elbow bend

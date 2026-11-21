@@ -1,5 +1,17 @@
 # 3. Transcript of the latest exchanges
 
+## Goblin combat idle (2026-11-22)
+
+The owner requested a combat idle for `goblin.glb` holding `sword.glb`,
+with freedom of implementation and headless Blender suggested. Added a
+four-second guard on its Mixamo rig, custom palm grip sockets, model-specific
+clip support and game selection. Armed GLB, editable Blender scene and
+rendered preview are available. The owner then reported right-arm and
+left-knee idle snaps and sword penetration during running. Replaced the
+elbow search grid with a continuous plane, skipped redundant flat-ground
+foot IK and stance locking for the guard, and baked armed walk/run clips.
+Artistic validation pending.
+
 Condensed log of the organic-terrain and rendering phase (after v0.2.0).
 Owner messages are quoted verbatim (French); agent actions are summarised in
 English with the resulting commit.
