@@ -2,6 +2,17 @@
 
 ## Goblin combat idle (2026-11-22)
 
+- Remaining moving-knee instability: near-full extension makes the bend
+  plane inferred from joint positions unreliable. Use a bind-frame hinge
+  carried by the animated thigh, shared by the terrain correction.
+- Terrain edges and a second toe-clearance solve could snap the knee.
+  Predict toe clearance first, solve once, bound height/rotation correction
+  rates and cap procedural fold/reach. Raised feet no longer add the full
+  terrain height above their existing swing arc; contact weight is [0, 1].
+- The previous forward-leaning blade did not match the owner's intent.
+  Use the green annotated tierce direction: upward and towards the centre
+  from the right hand. Validate in Blender and in shipped-asset tests.
+
 - Leg kicks persisted on slopes: the previous flat-ground checks missed
   that Three.js `PropertyMixer.apply` skips unchanged values. IK edits on
   constant bone tracks accumulated. Cache the animation rotations before

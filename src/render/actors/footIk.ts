@@ -13,9 +13,11 @@
  *    time;
  * 3. each leg (thigh, shin, foot) is bent with an analytic two-bone IK so
  *    its ankle lands on its target, the knee keeping its bending plane;
- * 4. a planted foot is turned to lie along the ground's slope.
- * Cost: two short ground probes and a few dozen vector operations per
- * frame.
+ * 4. toe clearance is predicted from the desired ankle transform before
+ *    solving; the combined terrain offset is limited to 2 world units/s;
+ * 5. a planted foot is turned to lie along the ground's slope.
+ * Cost: up to four short ground probes, two analytic leg solves and
+ * bounded quaternion corrections per frame.
  */
 import { Quaternion, Vector3, type Object3D } from 'three/webgpu'
 
@@ -31,6 +33,15 @@ const MAX_DROP = 0.45
 
 /** How fast the body's drop follows its target (1/s). */
 const DROP_RATE = 12
+
+/** Maximum terrain correction speed per ankle, in world units/second. */
+const FOOT_ADAPT_SPEED = 2
+
+/** Largest procedural knee fold (radians); authored poses stay untouched. */
+const MAX_KNEE_BEND = (150 * Math.PI) / 180
+
+/** Maximum change of an IK correction, radians/s (the authored gait is unaffected). */
+const CORRECTION_SPEED = (480 * Math.PI) / 180
 
 /** How fast the feet lock onto the stance when the character stops (1/s). */
 const LOCK_RATE = 6
@@ -48,6 +59,16 @@ interface Leg {
   readonly foot: Object3D
   /** Ball of the foot (toe base), to keep the front of the foot above ground. */
   readonly toe: Object3D | null
+  /** Anatomical knee hinge in the thigh's bind frame (unit vector). */
+  readonly hingeLocal: Vector3
+  /** Hinge from this frame's animation, shared by both IK passes. */
+  readonly hinge: Vector3
+  /** Current vertical terrain correction, in world units. */
+  offset: number
+  readonly thighAnimation: Quaternion
+  readonly shinAnimation: Quaternion
+  readonly thighCorrection: Quaternion
+  readonly shinCorrection: Quaternion
 }
 
 const A = new Vector3()
@@ -62,6 +83,8 @@ const WORLD = new Quaternion()
 const UP = new Vector3(0, 1, 0)
 const S = new Vector3()
 const BODY = new Quaternion()
+const REACHED = new Vector3()
+const CORRECTION = new Quaternion()
 
 /**
  * Name fragments of each side's leg bones: Mixamo (`mixamorig:LeftUpLeg`)
@@ -88,7 +111,7 @@ export class FootIk {
   private toeRest = 0
 
   /**
-   * @param model The skinned model (its bones are found by name).
+   * @param model The skinned model in bind pose (bones found by name).
    * @param body Object moved up and down by the body drop (the model).
    */
   constructor(
@@ -102,12 +125,38 @@ export class FootIk {
     const bone = (suffixes: readonly string[]): Object3D | null =>
       nodes.find((o) => o.type === 'Bone' && suffixes.some((s) => o.name.endsWith(s))) ?? null
     const legs: Leg[] = []
+    this.body.updateMatrixWorld(true)
+    this.body.getWorldQuaternion(BODY)
     for (const [mixamo, vrm] of LEG_SIDES) {
       const thigh = bone([`${mixamo}UpLeg`, `${vrm}_UpperLeg`])
       const shin = bone([`${mixamo}Leg`, `${vrm}_LowerLeg`])
       const foot = bone([`${mixamo}Foot`, `${vrm}_Foot`])
       const toe = bone([`${mixamo}ToeBase`, `${vrm}_ToeBase`])
-      if (thigh && shin && foot) legs.push({ thigh, shin, foot, toe })
+      if (thigh && shin && foot) {
+        thigh.getWorldPosition(A)
+        shin.getWorldPosition(B)
+        foot.getWorldPosition(C)
+        U.subVectors(C, A).normalize()
+        V.subVectors(B, A).addScaledVector(U, -V.dot(U))
+        if (V.lengthSq() < 1e-8) V.set(0, 0, 1).applyQuaternion(BODY)
+        const hingeLocal = new Vector3()
+          .crossVectors(U, V)
+          .normalize()
+          .applyQuaternion(thigh.getWorldQuaternion(Q).invert())
+        legs.push({
+          thigh,
+          shin,
+          foot,
+          toe,
+          hingeLocal,
+          hinge: new Vector3(),
+          offset: 0,
+          thighAnimation: new Quaternion(),
+          shinAnimation: new Quaternion(),
+          thighCorrection: new Quaternion(),
+          shinCorrection: new Quaternion(),
+        })
+      }
     }
     this.legs = legs
   }
@@ -167,10 +216,12 @@ export class FootIk {
       target: Vector3
       rotation: Quaternion
       normal: Vector3
-      lift: number
+      planted: number
     }[] = []
     let lowest = 0
     this.legs.forEach((leg, i) => {
+      leg.thigh.getWorldQuaternion(WORLD)
+      leg.hinge.copy(leg.hingeLocal).applyQuaternion(WORLD)
       const target = leg.foot.getWorldPosition(new Vector3())
       const rotation = leg.foot.getWorldQuaternion(new Quaternion())
       const stance = this.stance?.[i]
@@ -179,31 +230,43 @@ export class FootIk {
         rotation.slerp(WORLD.copy(BODY).multiply(stance.rotation), this.lock)
       }
       const lift = target.y - originY
+      const baseY = target.y
       const hit = ground(target.x, target.z, originY)
+      const normal = hit?.normal ?? UP
+      const planted =
+        Math.max(0, Math.min(1, 1 - (lift - this.ankleRest) / PLANTED_LIFT)) * this.weight
       if (hit) {
-        const offset = Math.max(-MAX_DROP, Math.min(MAX_DROP, hit.y - originY)) * this.weight
+        // A raised swing foot keeps its authored arc; toe clearance below
+        // only adds the lift actually needed over a higher support. Adding
+        // the whole terrain height on top could tuck the ankle into the hip.
+        const offset = Math.max(-MAX_DROP, Math.min(MAX_DROP, hit.y - originY)) * planted
         target.y += offset
-        lowest = Math.min(lowest, offset)
       }
-      needs.push({ leg, target, rotation, normal: hit?.normal ?? UP, lift })
+      if (leg.toe && this.weight >= 0.5) {
+        // Predict the toe from the desired ankle transform. Solving first
+        // and probing again used an already corrected knee plane, and a
+        // step at either ray could cause an instantaneous second correction.
+        Q.setFromUnitVectors(UP, normal)
+          .slerp(WORLD.identity(), 1 - planted)
+          .multiply(rotation)
+        Q.multiply(leg.foot.getWorldQuaternion(WORLD).invert())
+        leg.toe.getWorldPosition(C).sub(leg.foot.getWorldPosition(B)).applyQuaternion(Q).add(target)
+        const toeGround = ground(C.x, C.z, target.y)
+        if (toeGround) target.y += Math.max(0, toeGround.y + this.toeRest - C.y)
+      }
+      const wanted = Math.max(-MAX_DROP, Math.min(MAX_DROP, target.y - baseY))
+      const step = FOOT_ADAPT_SPEED * dt
+      leg.offset += Math.max(-step, Math.min(step, wanted - leg.offset))
+      target.y = baseY + leg.offset
+      lowest = Math.min(lowest, leg.offset)
+      needs.push({ leg, target, rotation, normal, planted })
     })
     this.drop += (lowest - this.drop) * fade
     this.body.position.y = this.drop
     this.body.updateMatrixWorld(true)
 
-    for (const { leg, target, rotation, normal, lift } of needs) {
-      const planted = Math.max(0, 1 - (lift - this.ankleRest) / PLANTED_LIFT) * this.weight
-      this.place(leg, target, rotation, normal, planted)
-      // The front of the foot must not sink: raise the ankle when the toe
-      // base is below its standing height over the ground under it.
-      if (!leg.toe || this.weight < 0.5) continue
-      const toe = leg.toe.getWorldPosition(C)
-      const hit = ground(toe.x, toe.z, target.y)
-      if (!hit) continue
-      const deficit = hit.y + this.toeRest - toe.y
-      if (deficit <= 1e-3) continue
-      target.y += deficit
-      this.place(leg, target, rotation, normal, planted)
+    for (const { leg, target, rotation, normal, planted } of needs) {
+      this.place(leg, target, rotation, normal, planted, dt)
     }
   }
 
@@ -218,17 +281,35 @@ export class FootIk {
     rotation: Quaternion,
     normal: Vector3,
     planted: number,
+    dt: number,
   ): void {
+    leg.thighAnimation.copy(leg.thigh.quaternion).normalize()
+    leg.shinAnimation.copy(leg.shin.quaternion).normalize()
     this.solve(leg, target)
+    this.limitCorrection(leg.thigh, leg.thighAnimation, leg.thighCorrection, dt)
+    this.limitCorrection(leg.shin, leg.shinAnimation, leg.shinCorrection, dt)
+    leg.thigh.updateMatrixWorld(true)
     Q.setFromUnitVectors(UP, normal).slerp(WORLD.identity(), 1 - planted)
     setWorldQuaternion(leg.foot, Q.multiply(rotation))
     leg.foot.updateMatrixWorld(true)
   }
 
+  /** Limit only procedural rotation changes; retain every frame of the authored gait. */
+  private limitCorrection(
+    bone: Object3D,
+    animation: Quaternion,
+    correction: Quaternion,
+    dt: number,
+  ): void {
+    CORRECTION.copy(animation).invert().multiply(bone.quaternion).normalize()
+    correction.rotateTowards(CORRECTION, CORRECTION_SPEED * dt)
+    bone.quaternion.copy(animation).multiply(correction)
+  }
+
   /**
    * Two-bone IK with a pole: the knee is placed explicitly, in the plane
-   * through hip and target that holds the animated knee, on the front side
-   * (it can never bend backwards), at the distance the bone lengths give;
+   * through hip and target with the animated thigh's anatomical bend axis,
+   * at the distance the bone lengths give;
    * then the thigh is swung onto the knee and the shin onto the target.
    */
   private solve(leg: Leg, target: Vector3): void {
@@ -241,25 +322,31 @@ export class FootIk {
     if (C.distanceToSquared(target) < 1e-10) return
     const upper = A.distanceTo(B)
     const lower = B.distanceTo(C)
-    const reach = Math.min(
-      Math.max(A.distanceTo(target), Math.abs(upper - lower) + 1e-4),
-      upper + lower - 1e-4,
+    const closest = Math.sqrt(
+      upper * upper + lower * lower + 2 * upper * lower * Math.cos(MAX_KNEE_BEND),
     )
+    REACHED.copy(target)
+    // A higher support must not tuck a swinging ankle through its hip.
+    // Keep the requested horizontal step, limiting only the extra lift to
+    // the lower half of the knee's reachable sphere.
+    if (target.y > C.y && C.y < A.y) {
+      const horizontal = (target.x - A.x) ** 2 + (target.z - A.z) ** 2
+      if (horizontal < closest * closest) {
+        REACHED.y = Math.min(REACHED.y, A.y - Math.sqrt(closest * closest - horizontal))
+      }
+    }
+    const reach = Math.min(Math.max(A.distanceTo(REACHED), closest), upper + lower - 1e-4)
     // Hip-to-target direction.
-    U.subVectors(target, A).normalize()
-    // Pole: the animated knee's side of the hip-to-ankle line, pushed to the
-    // body's front (a straight leg has no side, a backward one is wrong).
-    this.body.getWorldQuaternion(WORLD)
-    AXIS.set(0, 0, 1).applyQuaternion(WORLD) // body forward
-    V.subVectors(B, A)
-    S.subVectors(C, A).normalize()
-    V.addScaledVector(S, -V.dot(S)) // knee offset from the hip-ankle line
-    if (V.dot(AXIS) < 0) V.addScaledVector(AXIS, -V.dot(AXIS)) // drop its backward part
-    // Keep the authored knee plane for small terrain corrections. A fixed
-    // forward bias changes that plane abruptly as soon as an identity solve
-    // becomes non-zero. Only a straight leg needs a fallback direction.
-    V.addScaledVector(U, -V.dot(U))
+    U.subVectors(REACHED, A).normalize()
+    REACHED.copy(A).addScaledVector(U, reach)
+    // Joint positions cannot define a reliable bend plane near full leg
+    // extension: tiny animation/quantisation errors can reverse it. Carry
+    // the bind-frame hinge with the animated thigh instead, and keep
+    // that same axis for the toe-clearance pass.
+    V.crossVectors(leg.hinge, U)
     if (V.lengthSq() < 1e-10) {
+      this.body.getWorldQuaternion(WORLD)
+      AXIS.set(0, 1, 0).applyQuaternion(WORLD)
       V.copy(AXIS).addScaledVector(U, -AXIS.dot(U))
     }
     V.normalize()
@@ -277,7 +364,7 @@ export class FootIk {
     leg.shin.getWorldPosition(B)
     leg.foot.getWorldPosition(C)
     U.subVectors(C, B).normalize()
-    V.subVectors(target, B).normalize()
+    V.subVectors(REACHED, B).normalize()
     rotateWorld(leg.shin, Q.setFromUnitVectors(U, V))
     leg.shin.updateMatrixWorld(true)
   }

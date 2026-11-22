@@ -99,6 +99,11 @@ The guard bake also limits wrist bend to 12 degrees; its grip is in front
 of the body. Runtime regression tests exercise constant tracks and repeated
 foot corrections on a slope at different character headings; a flat-ground
 animation-only check cannot detect accumulation of procedural rotations.
+`src/render/actors/goblinMotion.test.ts` also loads the shipped meshopt GLB
+(omitting materials for Node), checks the tierce grip direction and runs
+several walk/run cycles over uneven support. These regressions run with
+`make check`; no browser or new dependency is required. Foot IK unit tests
+cover almost-straight knees, terrain edges, contact weights and reach limits.
 For a posed run preview, set `GOBLIN_PREVIEW_CLIP=goblin_run` and
 `GOBLIN_PREVIEW_FRAME=12` inside the container when invoking
 `tooling/blender/preview_goblin.py`.

@@ -2,6 +2,11 @@
 
 ## Latest topic: goblin combat idle (2026-11-22)
 
+Latest revision: match the owner's green annotated tierce direction and
+stabilise moving knees at near-extension and terrain edges. Added actual
+shipped-GLB gait regressions to `make check`. Awaiting owner's visual
+feedback on this revision; use the front preview to compare the blade.
+
 The owner's second feedback exposed constant-track IK accumulation on
 slopes; this is now fixed by restoring the mixer pose before each update.
 The knee plane stays continuous near a zero terrain correction. The sword

@@ -66,6 +66,11 @@ without reload.
 
 ## State at handover
 
+- Latest revision: the blade follows the owner's green tierce annotation.
+  Moving foot IK uses a bind-frame hinge, predicted toe clearance, one
+  solve per leg, bounded contact/correction rates and a 150-degree fold
+  limit. `goblinMotion.test.ts` loads the shipped GLB and checks its blade
+  direction plus repeated walk/run cycles over an uneven support.
 - Important correction: Three.js does not rewrite constant bone tracks
   every frame. `Character.animatedPose` caches/restores rotations around
   mixer updates so procedural arm/foot/spring edits never accumulate.
@@ -79,7 +84,7 @@ without reload.
   elbow plane and skips unnecessary flat-ground IK/stance locking.
   The global texture step needs host NumPy, absent in this session.
 - Branch `dev`, milestone `v0.3.0` tagged and pushed on 2026-11-20.
-- 292 tests pass. The owner validated the terrain, the bridges, the
+- 300 tests pass. The owner validated the terrain, the bridges, the
   character, the launch flow, the desktop demo and the web deployment.
 - The owner's machine: rootless Docker, accesses the dev server over
   Tailscale (HTTP, so WebGL 2; WebGPU needs a secure context). Keep the

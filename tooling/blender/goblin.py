@@ -120,8 +120,8 @@ def build(source):
             spine=(3, 6 + breath, 0),
             chest=(3, 3 + breath, -0.5 * shift),
             head=(-22 + shift, -5 - breath, 0),
-            R_grip=P(-0.10, 0.23 + 0.004 * shift, 0.45 - 0.003 * breath),
-            R_axis=V(0.04, 0.65, 0.76 + 0.015 * breath),
+            R_grip=P(-0.10, 0.25 + 0.003 * shift, 0.50 - 0.003 * breath),
+            R_axis=V(0.48, 0.15, 0.86 + 0.01 * breath),
             R_free=0.0,
             R_pole=V(-0.7, -0.4, -0.2),
             L_grip=P(0.18, 0.14, 0.57 - 0.004 * breath),
@@ -167,6 +167,10 @@ def validate(arm, rig):
     largest_step = 0.0
     for f in range(1, LAST + 1):
         bpy.context.scene.frame_set(f)
+        # Tierce: the blade rises towards the centre from the right hand,
+        # in front of the body, rather than pointing out to the right.
+        axis = arm.pose.bones[pose_solver.GRIP_SOCKET].matrix.col[1].xyz.normalized()
+        assert axis.x > 0.35 and axis.z > 0.75 and axis.y < -0.05, "Blade left the authored tierce guard"
         for b in arm.pose.bones:
             q = b.rotation_quaternion.normalized()
             if b.name in previous:

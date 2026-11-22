@@ -413,8 +413,17 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   apply arm adjustments, foot IK and spring bones once. Three.js skips
   writes for unchanged animation values, including constant tracks;
   without this restore, procedural edits accumulate and legs kick on
-  slopes. Foot IK preserves the authored knee plane near a zero correction,
-  using a forward fallback only for straight legs.
+  slopes. Foot IK derives an anatomical knee hinge in the bind pose and
+  carries it with the animated thigh; it does not infer a new bend plane
+  from almost-collinear moving joints. Toe clearance is predicted from the
+  ankle transform before one solve per leg. Contact weights stay in [0, 1];
+  raised swing feet receive only the clearance they need. Vertical terrain
+  corrections change at up to 2 world units/s, rotational corrections at
+  480 degrees/s, without slowing the authored gait. Procedural knee folds
+  stay within 150 degrees; unreachable extra lift is capped below the hip.
+  The goblin's tierce blade rises towards the centre from the right-hand
+  grip, following the owner's annotated reference. Bake and shipped-asset
+  tests check its direction and replay walk/run over uneven supports.
   Before the foot IK, `ArmPose` (`actors/armPose.ts`) adjusts the arms of
   the clip pose with the character's `ArmStyle`: upper arms turned out
   about the forward axis (clear of a wide outfit), extra elbow bend

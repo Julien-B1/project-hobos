@@ -2,6 +2,14 @@
 
 ## Latest topic: goblin combat idle (2026-11-22)
 
+Latest feedback: the owner supplied a moving-knee defect and annotated the
+desired tierce blade direction in green. The blade now rises towards the
+centre from the right hand. Moving foot IK uses a bind-frame anatomical
+hinge, one solve after predicted toe clearance, bounded contact weights,
+height/rotation correction rates and a 150-degree knee limit. Tests load
+the actual shipped GLB and replay walking/running over uneven supports,
+in addition to synthetic near-straight-leg and reach regressions.
+
 Follow-up: the owner still saw leg kicks and an outward sword wrist.
 The actual runtime fault was accumulated procedural edits on constant
 animation tracks (Three.js skips unchanged writes). `Character` now caches

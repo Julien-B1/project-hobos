@@ -2,6 +2,14 @@
 
 ## Goblin combat idle (2026-11-22)
 
+Third feedback: moving knee still wrong; sword direction explicitly marked
+red (current) and green (expected tierce). Reoriented the blade upward and
+towards the centre. Foot IK now carries an anatomical hinge from bind pose,
+predicts toe clearance before one solve, bounds contact/height/rotation
+corrections and prevents procedural knee folds beyond 150 degrees.
+Added tests on the actual compressed model, including full moving cycles
+over uneven supports. The supplied source snapshot remained read-only.
+
 Second feedback: owner supplied frames showing a foot kicked above the
 head and asked for a forward blade and a natural wrist. Reproduced leg
 snaps on slopes and uneven supports. Constant animation tracks were not

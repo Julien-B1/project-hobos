@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Moving knees: use an anatomical hinge carried by the animated thigh,
+  predict toe clearance before a single leg solve, clamp contact weights,
+  limit terrain-height and rotational correction rates, and bound
+  procedural knee folds to 150 degrees. Added regression tests using the
+  shipped meshopt goblin over repeated walk/run cycles on uneven support.
+- Goblin tierce guard, following the owner's annotated reference: the blade
+  rises towards the centre from the right-hand grip. Validate this direction
+  in Blender and on the shipped model; rebuilt idle and armed locomotion.
 - Repeated leg kicks on sloped ground: restore each bone's animation pose
   before advancing the mixer, whose constant tracks skip unchanged writes.
   Foot IK, arm adjustments and spring bones now start from that pose each
