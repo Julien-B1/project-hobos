@@ -1,0 +1,48 @@
+{
+  "prompt": "A person shrugs their shoulders with their palms up.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 221169733,
+  "sample": 1,
+  "scores": [
+    [
+      0.868,
+      6.114
+    ],
+    [
+      0.767,
+      2.954
+    ],
+    [
+      0.794,
+      5.845
+    ],
+    [
+      0.833,
+      8.263
+    ]
+  ],
+  "fps": 30,
+  "frames": 60,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.767,
+  "pop": 2.95,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        1.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        1.9667
+      ]
+    ]
+  }
+}

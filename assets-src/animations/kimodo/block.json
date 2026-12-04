@@ -1,0 +1,48 @@
+{
+  "prompt": "A person raises both forearms in front of their face to block a blow, then lowers them.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 2181963,
+  "sample": 3,
+  "scores": [
+    [
+      0.396,
+      14.047
+    ],
+    [
+      0.217,
+      6.756
+    ],
+    [
+      0.039,
+      20.062
+    ],
+    [
+      0.369,
+      10.713
+    ]
+  ],
+  "fps": 30,
+  "frames": 60,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.369,
+  "pop": 10.71,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        1.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        1.9667
+      ]
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "prompt": "A person climbs up onto a waist-high ledge in front of them.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 244221389,
+  "sample": 3,
+  "scores": [
+    [
+      1.962,
+      9.761
+    ],
+    [
+      1.515,
+      16.746
+    ],
+    [
+      1.791,
+      10.642
+    ],
+    [
+      1.776,
+      8.519
+    ]
+  ],
+  "fps": 30,
+  "frames": 120,
+  "loop": false,
+  "root": "anchor",
+  "travel": [
+    0.0185,
+    0.8882
+  ],
+  "peak": 1.776,
+  "pop": 8.52,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        1.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        0.6333
+      ]
+    ]
+  }
+}

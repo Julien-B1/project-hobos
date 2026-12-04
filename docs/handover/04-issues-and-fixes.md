@@ -1,5 +1,24 @@
 # 4. Problems met and how they were solved
 
+## Kimodo animation library (2026-11-29)
+
+- Kimodo's SOMA "LeftLeg" is the thigh and its first finger joint is the
+  metacarpal: SOMA joints are renamed to reference names explicitly
+  (`kimodo_clips.SOMA`), the rest renamed out of the way, never matched
+  by their short names.
+- In-place one-shots drifted (a dodge ended a metre back): ramping the
+  drift away would slide the feet. Kimodo constraints now pin the end:
+  root back on the origin (`root2d`), then the whole idle pose at both
+  ends (`fullbody`), which also removed clips starting mid-action.
+- Picking the least-jerk sample chose samples that barely move (a get up
+  lying still, spells without gesture). Keep the samples that move at
+  least 75 % as much as the liveliest, then the one without snaps.
+- gltfpack resampled the 24 fps library on its 30 Hz grid and missed the
+  cycles' last frame (loop seam): the library is packed with `-af 24`.
+  gltfpack also quantises quaternions: normalise before comparing them.
+- Loops are cut on lengths that are whole frames at both 30 and 24 fps
+  (multiples of 5 frames at 30 fps), so the seam survives resampling.
+
 ## Goblin combat idle (2026-11-22)
 
 - Remaining moving-knee instability: near-full extension makes the bend

@@ -7,3 +7,5 @@ tooling/.build/
 bin/
 release/
 src/assets/animations/humanoid.clips.json
+# Written by tooling/kimodo/generate.py.
+assets-src/animations/kimodo/

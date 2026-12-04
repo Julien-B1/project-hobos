@@ -1,0 +1,44 @@
+{
+  "prompt": "A wounded person limps forward, favouring their right leg.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 43072515,
+  "sample": 0,
+  "scores": [
+    0.00014,
+    0.00048,
+    0.00058,
+    0.00018
+  ],
+  "fps": 30,
+  "frames": 36,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    136,
+    171
+  ],
+  "cost": 0.000136,
+  "stride_speed": 0.9743,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.5667,
+        1.1667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        0.5333
+      ],
+      [
+        1.1333,
+        1.1667
+      ]
+    ]
+  }
+}

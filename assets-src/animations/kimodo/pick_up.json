@@ -1,0 +1,48 @@
+{
+  "prompt": "A person bends down to pick up an object from the ground and stands back up.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 78049504,
+  "sample": 1,
+  "scores": [
+    [
+      1.255,
+      7.686
+    ],
+    [
+      1.152,
+      5.21
+    ],
+    [
+      1.189,
+      5.876
+    ],
+    [
+      1.044,
+      9.13
+    ]
+  ],
+  "fps": 30,
+  "frames": 90,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.152,
+  "pop": 5.21,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.9667
+      ]
+    ]
+  }
+}

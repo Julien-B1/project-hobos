@@ -8,7 +8,8 @@ Usage (in the dev container, see `make models`):
 The source is the wizard's Tripo export (seven clips). It is brought to
 the reference skeleton (humanoid.py), its clips with it; the weapon sockets
 and the combat clips keyed by script are added (pose_solver.py,
-combat_clips.py). Every character shares that skeleton, so the game plays
+combat_clips.py), then the clips made with Kimodo (kimodo_clips.py, from
+assets-src/animations/kimodo/). Every character shares that skeleton, so the game plays
 these clips on any of them as they are. `clips.json` describes the combat
 clips for the game (`combat_clips.CLIPS`).
 """
@@ -21,6 +22,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import combat_clips  # noqa: E402
 import humanoid  # noqa: E402
+import kimodo_clips  # noqa: E402
 import pose_solver  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
@@ -34,10 +36,11 @@ for image in list(bpy.data.images):
     bpy.data.images.remove(image)
 pose_solver.add_sockets(arm)
 combat_clips.add_clips(arm)
+kimodo_clips.add_clips(arm)
 print("library clips:", ", ".join(sorted(a.name for a in bpy.data.actions)))
 
 with open(CLIPS_JSON, "w") as out:
-    json.dump(combat_clips.CLIPS, out, indent=2)
+    json.dump({**combat_clips.CLIPS, **kimodo_clips.rules()}, out, indent=2)
     out.write("\n")
 
 bpy.ops.export_scene.gltf(

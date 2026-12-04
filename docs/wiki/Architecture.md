@@ -399,6 +399,10 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   (`actors/animationLibrary.ts`): `adaptClips` only scales the hips'
   moves by the hip height ratio, `addSockets` copies the sockets under
   the character's bones. Nothing is retargeted in the game.
+  Besides the Tripo clips and the scripted combat clips, the library
+  holds clips generated from text with Kimodo (`tooling/kimodo/`,
+  sources in `assets-src/animations/kimodo/`): locomotion cycles,
+  turns, traversal, unarmed combat, spells, interactions and emotes.
   Model-authored clips and sockets take priority over library entries of
   the same name, without translation scaling. The goblin's four-second
   `goblin_combat_idle` fits its short arms and long palms

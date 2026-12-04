@@ -23,7 +23,7 @@ RUN     := $(COMPOSE) run --rm app
 
 .DEFAULT_GOAL := help
 
-.PHONY: help image install up down test test-watch lint format format-check typecheck build preview check screenshots models goblin-model goblin-preview clip-check clip-preview release deploy deploy-status deploy-logs deploy-restart deploy-down deploy-prune sh wiki-publish clean
+.PHONY: help image install up down test test-watch lint format format-check typecheck build preview check screenshots models library goblin-model goblin-preview clip-check clip-preview release deploy deploy-status deploy-logs deploy-restart deploy-down deploy-prune sh wiki-publish clean
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -82,11 +82,15 @@ models: goblin-model ## Rebuild src/assets/models/ from assets-src/models/ (Blen
 	  python3 -I tooling/compress_glb.py $$src tooling/.build/$$name --flat 12 --max-size 1024 --no-animations --texture-only && \
 	  $(RUN) pnpm exec gltfpack -i tooling/.build/$$name -o src/assets/models/$$name -cc -vpf -vtf || exit 1; \
 	done
-	# Shared animation library: the reference skeleton and every clip, no
-	# mesh, and the description of the combat clips for the game.
-	@mkdir -p src/assets/animations
-	$(RUN) blender -b --factory-startup --python tooling/blender/humanoid_library.py -- assets-src/models/wizard.glb tooling/.build/humanoid.glb src/assets/animations/humanoid.clips.json | grep -E "^(combat_clips|humanoid|library)" || true
-	$(RUN) pnpm exec gltfpack -i tooling/.build/humanoid.glb -o src/assets/animations/humanoid.glb -cc -kn
+	$(MAKE) library
+
+library: ## Rebuild the shared animation library (src/assets/animations/): wizard clips, combat scripts, Kimodo BVH (Docker only)
+	# The reference skeleton and every clip, no mesh, and the rules of the
+	# clips for the game. Clips are keyed at 24 fps: gltfpack keeps that
+	# rate (its default 30 Hz grid would miss the cycles' last frame).
+	@mkdir -p src/assets/animations tooling/.build
+	$(RUN) blender -b --factory-startup --python-exit-code 1 --python tooling/blender/humanoid_library.py -- assets-src/models/wizard.glb tooling/.build/humanoid.glb src/assets/animations/humanoid.clips.json | grep -E "^(combat_clips|humanoid|kimodo_clips|library)" || true
+	$(RUN) pnpm exec gltfpack -i tooling/.build/humanoid.glb -o src/assets/animations/humanoid.glb -cc -kn -af 24
 
 goblin-model: ## Build the goblin with its own combat idle and sockets (Docker only; original base colour texture)
 	@mkdir -p tooling/.build

@@ -1,0 +1,48 @@
+{
+  "prompt": "A person is hit hard, staggers backward and regains their balance.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 196659385,
+  "sample": 1,
+  "scores": [
+    [
+      0.397,
+      14.164
+    ],
+    [
+      0.562,
+      11.242
+    ],
+    [
+      0.408,
+      47.267
+    ],
+    [
+      0.728,
+      13.14
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.562,
+  "pop": 11.24,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.4667
+      ]
+    ]
+  }
+}

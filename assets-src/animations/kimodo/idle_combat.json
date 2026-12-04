@@ -1,0 +1,36 @@
+{
+  "prompt": "A person stands in a fighting stance with fists raised, bouncing lightly on their feet.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 144088,
+  "sample": 3,
+  "scores": [
+    2e-05,
+    8e-05,
+    3e-05,
+    2e-05
+  ],
+  "fps": 30,
+  "frames": 61,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    118,
+    178
+  ],
+  "cost": 1.8e-05,
+  "stride_speed": 0.0074,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.0
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.0
+      ]
+    ]
+  }
+}

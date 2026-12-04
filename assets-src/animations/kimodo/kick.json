@@ -1,0 +1,56 @@
+{
+  "prompt": "A person does a front kick with the right leg, then returns to a fighting stance.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 246178102,
+  "sample": 1,
+  "scores": [
+    [
+      1.967,
+      11.909
+    ],
+    [
+      2.116,
+      4.17
+    ],
+    [
+      2.021,
+      6.097
+    ],
+    [
+      1.869,
+      18.932
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 2.116,
+  "pop": 4.17,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.0333
+      ],
+      [
+        2.1,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        1.0333
+      ],
+      [
+        2.1,
+        2.4667
+      ]
+    ]
+  }
+}

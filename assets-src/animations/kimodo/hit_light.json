@@ -1,0 +1,48 @@
+{
+  "prompt": "A person flinches as they are hit in the chest, then recovers.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 44288862,
+  "sample": 2,
+  "scores": [
+    [
+      0.198,
+      32.363
+    ],
+    [
+      0.326,
+      20.287
+    ],
+    [
+      0.537,
+      17.321
+    ],
+    [
+      0.375,
+      6.449
+    ]
+  ],
+  "fps": 30,
+  "frames": 45,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.537,
+  "pop": 17.32,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        1.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        1.4667
+      ]
+    ]
+  }
+}

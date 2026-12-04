@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Animation library: 42 clips generated from text with NVIDIA Kimodo
+  (`tooling/kimodo/`): idle, combat and crouched idles, walk, run, sneak,
+  limp; turns; hop, jump down, climb up; punch, kick, dodges, block,
+  light and heavy hits, knockdown and get up, two deaths; three spell
+  casts, throw, bow shot; pick up, open a door or a chest, drink, search,
+  talk; wave, cheer, point, shrug; sit down, sit, stand up. Seamless
+  cycles cut from the samples; one-shots pinned on the idle (or combat
+  idle, sitting, lying) pose at both ends with Kimodo constraints, so they
+  blend in and out cleanly; retargeted to the reference skeleton by
+  `tooling/blender/kimodo_clips.py`; game rules in `humanoid.clips.json`.
+  `make library` rebuilds the library alone in Docker; it is now packed at
+  its own 24 fps (gltfpack's 30 Hz grid missed the cycles' last frame).
+
 ### Fixed
 
 - Moving knees: use an anatomical hinge carried by the animated thigh,

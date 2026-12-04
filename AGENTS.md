@@ -52,6 +52,10 @@ Character assets: `make goblin-model` rebuilds the goblin alone, entirely
 in Docker, preserving its own combat idle and grip sockets.
 `make goblin-preview` exports an armed GLB, editable Blender scene and
 views (`VIDEO=1` for animation frames). `make models` rebuilds all assets.
+Text-to-motion clips: `tooling/kimodo/generate.py` runs on the host with
+Kimodo's own Python environment (it needs the CUDA GPU, so not in
+Docker); its BVH output in `assets-src/animations/kimodo/` is then
+retargeted in Docker with the library (wiki _Extending_).
 
 Update documentation **in the same commit** as the code:
 

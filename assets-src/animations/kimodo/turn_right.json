@@ -1,0 +1,56 @@
+{
+  "prompt": "A person turns 90 degrees to the right in place.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 113642634,
+  "sample": 3,
+  "scores": [
+    [
+      0.475,
+      4.346
+    ],
+    [
+      0.523,
+      3.444
+    ],
+    [
+      0.483,
+      3.802
+    ],
+    [
+      0.524,
+      2.987
+    ]
+  ],
+  "fps": 30,
+  "frames": 60,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.524,
+  "pop": 2.99,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        0.6333
+      ],
+      [
+        1.0667,
+        1.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        0.3
+      ],
+      [
+        0.6,
+        1.9667
+      ]
+    ]
+  }
+}

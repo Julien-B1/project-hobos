@@ -1,0 +1,48 @@
+{
+  "prompt": "A person in a fighting stance throws a quick right punch, then returns to the stance.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 67682912,
+  "sample": 2,
+  "scores": [
+    [
+      0.863,
+      44.194
+    ],
+    [
+      0.803,
+      19.691
+    ],
+    [
+      0.904,
+      18.407
+    ],
+    [
+      0.841,
+      48.275
+    ]
+  ],
+  "fps": 30,
+  "frames": 60,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.904,
+  "pop": 18.41,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        1.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        1.9667
+      ]
+    ]
+  }
+}

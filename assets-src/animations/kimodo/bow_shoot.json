@@ -1,0 +1,48 @@
+{
+  "prompt": "A person draws a bow, aims and shoots an arrow forward.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 191047271,
+  "sample": 2,
+  "scores": [
+    [
+      1.233,
+      11.484
+    ],
+    [
+      1.297,
+      3.68
+    ],
+    [
+      1.224,
+      3.516
+    ],
+    [
+      1.135,
+      4.484
+    ]
+  ],
+  "fps": 30,
+  "frames": 90,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.224,
+  "pop": 3.52,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.9667
+      ]
+    ]
+  }
+}

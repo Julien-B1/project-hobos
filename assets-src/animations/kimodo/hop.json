@@ -1,0 +1,56 @@
+{
+  "prompt": "A person jumps forward over a gap and lands on both feet.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 218085042,
+  "sample": 1,
+  "scores": [
+    [
+      3.457,
+      7.207
+    ],
+    [
+      2.649,
+      4.465
+    ],
+    [
+      2.463,
+      11.645
+    ],
+    [
+      1.715,
+      5.396
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "anchor",
+  "travel": [
+    -0.0394,
+    1.6501
+  ],
+  "peak": 2.649,
+  "pop": 4.46,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        0.5
+      ],
+      [
+        1.2,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        0.9
+      ],
+      [
+        1.6,
+        2.4667
+      ]
+    ]
+  }
+}

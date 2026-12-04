@@ -1,0 +1,60 @@
+{
+  "prompt": "A person jumps down from a low ledge and lands on both feet.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 118116790,
+  "sample": 3,
+  "scores": [
+    [
+      2.633,
+      16.623
+    ],
+    [
+      3.363,
+      16.669
+    ],
+    [
+      3.644,
+      13.473
+    ],
+    [
+      2.736,
+      12.448
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "anchor",
+  "travel": [
+    -0.1394,
+    1.0881
+  ],
+  "peak": 2.736,
+  "pop": 12.45,
+  "contacts": {
+    "left": [
+      [
+        1.1333,
+        1.3667
+      ],
+      [
+        1.6,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        1.1,
+        1.1
+      ],
+      [
+        1.1667,
+        1.3667
+      ],
+      [
+        1.6667,
+        2.4667
+      ]
+    ]
+  }
+}

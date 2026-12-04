@@ -60,5 +60,61 @@
     "weapon": "staff",
     "hold": true,
     "foot_ik": false
+  },
+  "idle": {
+    "loop": true
+  },
+  "idle_combat": {
+    "loop": true
+  },
+  "idle_crouch": {
+    "loop": true
+  },
+  "punch": {
+    "then": "idle_combat"
+  },
+  "kick": {
+    "then": "idle_combat"
+  },
+  "dodge_back": {
+    "then": "idle_combat"
+  },
+  "dodge_side": {
+    "then": "idle_combat"
+  },
+  "block": {
+    "then": "idle_combat"
+  },
+  "hit_light": {
+    "then": "idle_combat"
+  },
+  "hit_heavy": {
+    "then": "idle_combat"
+  },
+  "knockdown": {
+    "then": "get_up",
+    "foot_ik": false
+  },
+  "get_up": {
+    "foot_ik": false
+  },
+  "death_back": {
+    "hold": true,
+    "foot_ik": false
+  },
+  "death_front": {
+    "hold": true,
+    "foot_ik": false
+  },
+  "sit_down": {
+    "then": "sit_idle",
+    "foot_ik": false
+  },
+  "sit_idle": {
+    "loop": true,
+    "foot_ik": false
+  },
+  "stand_up": {
+    "foot_ik": false
   }
 }

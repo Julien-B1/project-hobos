@@ -114,6 +114,24 @@ generators do not change.
   positions, weapon directions, ankles; see `pose_solver.py`), built from
   a complete base pose with `pose(base, **changes)`. Describe it in
   `CLIPS` (weapon, grab and settle times, follow-up).
+- Clips made from text with [Kimodo](https://github.com/nv-tlabs/kimodo)
+  (NVIDIA text-to-motion, SOMA skeleton): describe the clip in
+  `tooling/kimodo/clips.json` (prompt starting with "A person...",
+  duration up to 10 s, `loop` and `cycle` for a cycle, `root`: `inplace`,
+  `return` or `anchor`, `turn`, `start` / `end` poses, game `rule`).
+  `start` and `end` pin the first and last frames on another clip's pose
+  (`"idle"`, `"knockdown@last"`): one-shots begin and end on the pose
+  the game blends from and to. Then on the host, with
+  Kimodo installed (CUDA GPU, about 7 GB of VRAM):
+  `~/kimodo/.venv/bin/python tooling/kimodo/generate.py <names>`
+  (about 20 s per clip). It draws four seeded samples per clip, keeps
+  them in `tooling/.build/kimodo/`, and writes the best one (seamless
+  cycle, or least jerk) to `assets-src/animations/kimodo/<name>.bvh`
+  with a `<name>.json` sidecar (prompt, seed, sample, stride speed, foot
+  contacts). `--reprocess` redoes the cut without generating; `pick` in
+  `clips.json` forces a sample. `tooling/blender/kimodo_clips.py` brings
+  the BVH onto the reference skeleton (same conversion as a rigged
+  export, resampled to 24 fps) when the library is built.
 - Check the numbers first: `make clip-check CLIPS="sword_draw"` (forearm
   roll, distance between the asked and obtained weapon axis, arm inside
   the trunk, per frame; warnings and a summary per clip). Then look:

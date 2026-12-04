@@ -1,0 +1,36 @@
+{
+  "prompt": "A person runs forward at a steady pace.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 234269977,
+  "sample": 1,
+  "scores": [
+    0.00199,
+    0.00067,
+    0.00104,
+    0.00151
+  ],
+  "fps": 30,
+  "frames": 26,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    84,
+    109
+  ],
+  "cost": 0.00067,
+  "stride_speed": 2.5951,
+  "contacts": {
+    "left": [
+      [
+        0.1667,
+        0.3
+      ]
+    ],
+    "right": [
+      [
+        0.5667,
+        0.7
+      ]
+    ]
+  }
+}

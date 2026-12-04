@@ -1,0 +1,48 @@
+{
+  "prompt": "A person waves hello with their right hand.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 226289476,
+  "sample": 0,
+  "scores": [
+    [
+      1.107,
+      4.292
+    ],
+    [
+      0.97,
+      6.622
+    ],
+    [
+      1.107,
+      6.079
+    ],
+    [
+      1.015,
+      6.035
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.107,
+  "pop": 4.29,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.4667
+      ]
+    ]
+  }
+}

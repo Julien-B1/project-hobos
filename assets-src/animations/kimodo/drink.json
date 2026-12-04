@@ -1,0 +1,48 @@
+{
+  "prompt": "A person drinks from a bottle held in their right hand.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 130710090,
+  "sample": 2,
+  "scores": [
+    [
+      1.036,
+      83.172
+    ],
+    [
+      1.049,
+      22.166
+    ],
+    [
+      1.084,
+      15.937
+    ],
+    [
+      1.092,
+      16.239
+    ]
+  ],
+  "fps": 30,
+  "frames": 90,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.084,
+  "pop": 15.94,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.9667
+      ]
+    ]
+  }
+}

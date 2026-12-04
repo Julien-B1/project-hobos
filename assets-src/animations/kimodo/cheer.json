@@ -1,0 +1,48 @@
+{
+  "prompt": "A person raises both arms in victory and cheers.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 229645925,
+  "sample": 1,
+  "scores": [
+    [
+      1.527,
+      16.979
+    ],
+    [
+      1.519,
+      12.243
+    ],
+    [
+      1.461,
+      52.82
+    ],
+    [
+      1.476,
+      19.518
+    ]
+  ],
+  "fps": 30,
+  "frames": 90,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.519,
+  "pop": 12.24,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.9667
+      ]
+    ]
+  }
+}

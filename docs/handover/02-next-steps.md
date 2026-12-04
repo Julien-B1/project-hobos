@@ -1,5 +1,16 @@
 # 2. What to continue
 
+## Latest topic: Kimodo animation library (2026-11-29)
+
+Awaiting the owner's choices on wiring the new clips into the game:
+which ones replace the Tripo idle / walk / run of the humans (stride
+speeds are in the sidecars), which go to the action bar, and whether
+foot IK should use Kimodo's foot contact labels instead of the ankle
+height. Traversal clips (`hop`, `jump_down`, `climb_up`) and lying ones
+keep their root travel: they need gameplay support (move the character
+by the clip's travel) before use. The library grew from about 95 kB to
+about 250 kB gzipped.
+
 ## Latest topic: goblin combat idle (2026-11-22)
 
 Latest revision: match the owner's green annotated tierce direction and

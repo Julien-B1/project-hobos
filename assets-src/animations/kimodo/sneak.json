@@ -1,0 +1,40 @@
+{
+  "prompt": "A person sneaks forward slowly in a crouched, stealthy walk.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 44895665,
+  "sample": 0,
+  "scores": [
+    0.00016,
+    0.00022,
+    0.00018,
+    0.00031
+  ],
+  "fps": 30,
+  "frames": 46,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    36,
+    81
+  ],
+  "cost": 0.000164,
+  "stride_speed": 0.7128,
+  "contacts": {
+    "left": [
+      [
+        0.6333,
+        1.4
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        0.7
+      ],
+      [
+        1.4,
+        1.5
+      ]
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "prompt": "A person crouches low and stays still, looking around cautiously.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 105945436,
+  "sample": 3,
+  "scores": [
+    5e-05,
+    8e-05,
+    3e-05,
+    3e-05
+  ],
+  "fps": 30,
+  "frames": 76,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    69,
+    144
+  ],
+  "cost": 2.7e-05,
+  "stride_speed": 0.0052,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.5
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.5
+      ]
+    ]
+  }
+}

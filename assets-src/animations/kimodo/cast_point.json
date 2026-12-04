@@ -1,0 +1,64 @@
+{
+  "prompt": "A person casts a spell by thrusting their right hand forward.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 100480561,
+  "sample": 4,
+  "scores": [
+    [
+      0.66,
+      24.837
+    ],
+    [
+      1.105,
+      21.087
+    ],
+    [
+      0.76,
+      16.102
+    ],
+    [
+      0.947,
+      16.162
+    ],
+    [
+      1.227,
+      14.235
+    ],
+    [
+      1.21,
+      24.269
+    ],
+    [
+      0.617,
+      23.453
+    ],
+    [
+      1.242,
+      15.417
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.227,
+  "pop": 14.24,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.4667
+      ]
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "prompt": "A person quickly sidesteps to the left to dodge an attack, then steps back.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 125624466,
+  "sample": 2,
+  "scores": [
+    [
+      0.589,
+      15.324
+    ],
+    [
+      0.481,
+      14.778
+    ],
+    [
+      0.521,
+      6.472
+    ],
+    [
+      0.573,
+      9.737
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.521,
+  "pop": 6.47,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.4667
+      ]
+    ]
+  }
+}

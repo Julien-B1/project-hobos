@@ -1,0 +1,64 @@
+{
+  "prompt": "A person raises both hands to the sky and channels a powerful spell.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 24918441,
+  "sample": 1,
+  "scores": [
+    [
+      0.577,
+      24.61
+    ],
+    [
+      1.451,
+      10.767
+    ],
+    [
+      0.595,
+      11.38
+    ],
+    [
+      0.683,
+      10.385
+    ],
+    [
+      0.733,
+      43.131
+    ],
+    [
+      0.664,
+      5.146
+    ],
+    [
+      0.687,
+      9.86
+    ],
+    [
+      0.761,
+      3.909
+    ]
+  ],
+  "fps": 30,
+  "frames": 120,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.451,
+  "pop": 10.77,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        3.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        3.9667
+      ]
+    ]
+  }
+}

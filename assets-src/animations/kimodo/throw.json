@@ -1,0 +1,48 @@
+{
+  "prompt": "A person throws an object overhand with their right arm.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 259601698,
+  "sample": 0,
+  "scores": [
+    [
+      1.366,
+      11.622
+    ],
+    [
+      1.164,
+      19.385
+    ],
+    [
+      1.335,
+      14.615
+    ],
+    [
+      1.564,
+      18.85
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.366,
+  "pop": 11.62,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.4667
+      ]
+    ]
+  }
+}

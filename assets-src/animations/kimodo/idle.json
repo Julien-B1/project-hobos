@@ -1,0 +1,36 @@
+{
+  "prompt": "A person stands still in a relaxed pose, breathing calmly and shifting their weight slightly.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 28163267,
+  "sample": 1,
+  "scores": [
+    5e-05,
+    0.0,
+    2e-05,
+    2e-05
+  ],
+  "fps": 30,
+  "frames": 76,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    102,
+    177
+  ],
+  "cost": 2e-06,
+  "stride_speed": 0.0011,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.5
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.5
+      ]
+    ]
+  }
+}

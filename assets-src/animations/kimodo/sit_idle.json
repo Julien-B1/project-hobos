@@ -1,0 +1,36 @@
+{
+  "prompt": "A person sits cross-legged on the ground, resting and breathing calmly.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 76443596,
+  "sample": 2,
+  "scores": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "fps": 30,
+  "frames": 91,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    108,
+    198
+  ],
+  "cost": 0.0,
+  "stride_speed": 0.0003,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        3.0
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        3.0
+      ]
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "prompt": "A person points forward with their right arm.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 119176360,
+  "sample": 3,
+  "scores": [
+    [
+      0.979,
+      18.063
+    ],
+    [
+      0.964,
+      17.079
+    ],
+    [
+      0.958,
+      18.09
+    ],
+    [
+      0.963,
+      10.595
+    ]
+  ],
+  "fps": 30,
+  "frames": 60,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.963,
+  "pop": 10.6,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        1.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        1.9667
+      ]
+    ]
+  }
+}

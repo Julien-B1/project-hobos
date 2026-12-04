@@ -15,6 +15,8 @@ With `PREVIEW_VIDEO=1`, every frame of each clip is rendered, from the
 three-quarter view only and larger: frames for a video (assemble them with
 ffmpeg at 24 frames per second).
 
+`PREVIEW_WEAPONS=sword` shows only the listed weapons (default: all).
+
 With the environment variable `PREVIEW_FOCUS` set to a bone (for instance
 `mixamorig:RightHand`), the camera closes in on that bone instead, from four
 sides: `front`, `left` (the character's left), `right` and `top`.
@@ -29,6 +31,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import combat_clips  # noqa: E402
 import humanoid  # noqa: E402
+import kimodo_clips  # noqa: E402
 import pose_solver  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
@@ -58,6 +61,9 @@ def load(path):
 arm = humanoid.load_normalised(os.path.join(ROOT, "assets-src/models/wizard.glb"), keep_actions=True)
 pose_solver.add_sockets(arm)
 combat_clips.add_clips(arm)
+kimodo_clips.add_clips(arm)
+# Kimodo clips that travel: the camera follows the hips.
+FOLLOW = {name for name, spec in kimodo_clips.manifest().items() if spec["root"] == "anchor"}
 library = arm
 if MODEL != "wizard":
     for o in [o for o in bpy.data.objects if o.type == "MESH"]:
@@ -74,8 +80,12 @@ def play(action):
             a.animation_data.action_slot = action.slots[0]
 
 
+# Weapons shown (`PREVIEW_WEAPONS=sword`, comma separated; default: all).
+SHOWN = [w for w in os.environ.get("PREVIEW_WEAPONS", ",".join(WEAPONS)).split(",") if w]
 weapons = {}
 for name, w in WEAPONS.items():
+    if name not in SHOWN:
+        continue
     objects = load(os.path.join(ROOT, f"assets-src/models/{name}.glb"))
     root = next(o for o in objects if o.parent is None)
     grip = Matrix((w["flat"], w["axis"], w["flat"].cross(w["axis"]))).transposed().to_4x4()
@@ -173,9 +183,13 @@ for clip, frames in plan:
                 scene.render.filepath = os.path.join(OUT, f"{clip}_{view}_{f:03d}.png")
                 bpy.ops.render.render(write_still=True)
             continue
+        centre = Vector((0, 0, 0.58))
+        if clip in FOLLOW:
+            hips = arm.matrix_world @ arm.pose.bones[humanoid.PREFIX + "Hips"].head
+            centre = Vector((hips.x, hips.y, 0.58))
         for view, angle in VIEWS.items():
             a = math.radians(angle)
-            camera.location = (4 * math.sin(a), -4 * math.cos(a), 0.58)
+            camera.location = centre + Vector((4 * math.sin(a), -4 * math.cos(a), 0))
             camera.rotation_euler = (math.radians(90), 0, a)
             scene.render.filepath = os.path.join(OUT, f"{clip}_{view}_{f:03d}.png")
             bpy.ops.render.render(write_still=True)

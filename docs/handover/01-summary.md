@@ -1,5 +1,25 @@
 # 1. Summary of the work done
 
+## Latest topic: Kimodo animation library (2026-11-29)
+
+The owner asked for a base animation set for the tactical RPG (feet IK
+and spring bones for hair and cloth come with better models; both already
+exist in the game). 42 clips were generated from text with NVIDIA Kimodo
+(installed on the owner's machine in `~/kimodo`, CUDA GPU) and added to
+the shared library: idles (relaxed, combat, crouched, sitting), walk,
+run, sneak, limp; turns; hop, jump down, climb up; unarmed combat (punch,
+kick, dodges, block, hits, knockdown, get up, deaths); spells, throw,
+bow; interactions (pick up, door, chest, drink, search, talk); emotes.
+`tooling/kimodo/generate.py` (host) draws four samples per prompt, cuts
+seamless cycles, pins one-shots on the idle pose at both ends with Kimodo
+constraints, picks a lively and snap-free sample, and writes SOMA BVH and
+JSON sidecars (foot contacts, stride speed) to
+`assets-src/animations/kimodo/`; `tooling/blender/kimodo_clips.py`
+retargets them onto the reference skeleton with `humanoid.py`.
+`make library` rebuilds the library alone in Docker. Clips are checked
+in contact sheets (`make clip-preview CLIPS="walk" MODEL=fighter`) and by
+`libraryClips.test.ts`. Not wired into gameplay yet: see next steps.
+
 ## Latest topic: goblin combat idle (2026-11-22)
 
 Latest feedback: the owner supplied a moving-knee defect and annotated the

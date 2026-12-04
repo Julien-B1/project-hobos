@@ -1,0 +1,64 @@
+{
+  "prompt": "A person brings their hands together at their chest, then spreads their arms wide.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 138167776,
+  "sample": 2,
+  "scores": [
+    [
+      1.04,
+      6.503
+    ],
+    [
+      0.881,
+      11.327
+    ],
+    [
+      1.102,
+      4.14
+    ],
+    [
+      0.885,
+      5.565
+    ],
+    [
+      0.922,
+      9.102
+    ],
+    [
+      0.925,
+      7.7
+    ],
+    [
+      0.954,
+      8.586
+    ],
+    [
+      0.875,
+      10.269
+    ]
+  ],
+  "fps": 30,
+  "frames": 90,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 1.102,
+  "pop": 4.14,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.9667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.9667
+      ]
+    ]
+  }
+}

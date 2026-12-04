@@ -1,0 +1,40 @@
+{
+  "prompt": "A person walks forward at a steady, relaxed pace.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 233859860,
+  "sample": 0,
+  "scores": [
+    0.00017,
+    0.00023,
+    0.00068,
+    0.00053
+  ],
+  "fps": 30,
+  "frames": 36,
+  "loop": true,
+  "root": "inplace",
+  "window": [
+    107,
+    142
+  ],
+  "cost": 0.000173,
+  "stride_speed": 1.4754,
+  "contacts": {
+    "left": [
+      [
+        0.1667,
+        0.6333
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        0.0333
+      ],
+      [
+        0.8,
+        1.1667
+      ]
+    ]
+  }
+}

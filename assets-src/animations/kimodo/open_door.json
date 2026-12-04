@@ -1,0 +1,48 @@
+{
+  "prompt": "A person pushes a door open with their right hand.",
+  "model": "Kimodo-SOMA-RP-v1",
+  "seed": 12837982,
+  "sample": 3,
+  "scores": [
+    [
+      0.759,
+      9.802
+    ],
+    [
+      0.434,
+      10.789
+    ],
+    [
+      0.735,
+      18.894
+    ],
+    [
+      0.802,
+      7.603
+    ]
+  ],
+  "fps": 30,
+  "frames": 75,
+  "loop": false,
+  "root": "return",
+  "travel": [
+    0.0,
+    0.0
+  ],
+  "peak": 0.802,
+  "pop": 7.6,
+  "contacts": {
+    "left": [
+      [
+        0.0,
+        2.4667
+      ]
+    ],
+    "right": [
+      [
+        0.0,
+        2.4667
+      ]
+    ]
+  }
+}
