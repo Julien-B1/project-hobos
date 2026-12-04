@@ -12,6 +12,7 @@ import type { Combat, Combatant } from './combat'
 import {
   CombatError,
   abilityTargets,
+  aim,
   canDisengage,
   canHelp,
   combatOutcome,
@@ -377,6 +378,121 @@ describe('useAbility', () => {
     const combat = duel(at(6, 5))
     const blast: ActiveAbility = { ...PUNCH, id: 'blast', radius: 1 }
     expect(() => abilityTargets(combat, currentCombatant(combat), blast)).toThrow(CombatError)
+  })
+})
+
+describe('aim', () => {
+  const shot = basicAttack(BOW)
+  const archer = (): Character => character('archer', 'party', { agi: 3 }, BOW)
+
+  /** Archer acting first, then the goblin and whoever else, on `ground`. */
+  function shooting(
+    ground: WalkArea,
+    archerAt: Stand,
+    goblinAt: Stand,
+    others: { character: Character; position: Stand }[] = [],
+    ...rolls: number[]
+  ): Combat {
+    return startCombat(ground, scripted(20, 1, ...others.map(() => 1), ...rolls), [
+      { character: archer(), position: archerAt },
+      { character: goblin(), position: goblinAt },
+      ...others,
+    ])
+  }
+
+  it('reaches the range of the ability on flat ground, with a normal roll', () => {
+    const combat = shooting(area(), at(1, 5), at(7, 5))
+    expect(aim(combat, nth(combat, 0), shot, nth(combat, 1))).toEqual({
+      distance: 6,
+      range: 6,
+      inRange: true,
+      blocked: false,
+      situations: [],
+      mode: 'normal',
+    })
+    nth(combat, 1).position = at(8, 5)
+    expect(aim(combat, nth(combat, 0), shot, nth(combat, 1)).inRange).toBe(false)
+    expect(abilityTargets(combat, nth(combat, 0), shot)).toEqual([])
+  })
+
+  it('gains 1 cell of range per cell of height, up to 3, and an advantage', () => {
+    const tower = (levels: number): Combat =>
+      shooting(area([{ x: 1, z: 5, levels }]), at(1, 5, FLOOR + levels), at(10, 5))
+    const reach = (levels: number) => {
+      const combat = tower(levels)
+      return aim(combat, nth(combat, 0), shot, nth(combat, 1))
+    }
+    expect(reach(1)).toMatchObject({ range: 6, situations: [], mode: 'normal' })
+    expect(reach(2)).toMatchObject({ range: 7, situations: ['higher'], mode: 'advantage' })
+    expect(reach(5)).toMatchObject({ range: 8, inRange: false })
+    expect(reach(6)).toMatchObject({ range: 9, inRange: true })
+    expect(reach(12)).toMatchObject({ range: 9 })
+  })
+
+  it('gives nothing to who shoots from lower', () => {
+    const combat = shooting(area([{ x: 7, z: 5, levels: 4 }]), at(1, 5), at(7, 5, FLOOR + 4))
+    expect(aim(combat, nth(combat, 0), shot, nth(combat, 1))).toMatchObject({
+      range: 6,
+      inRange: true,
+      situations: [],
+    })
+  })
+
+  it('is blocked by terrain on the line of sight', () => {
+    const combat = shooting(area([{ x: 4, z: 5, levels: 4 }]), at(1, 5), at(7, 5))
+    expect(aim(combat, nth(combat, 0), shot, nth(combat, 1)).blocked).toBe(true)
+    expect(abilityTargets(combat, nth(combat, 0), shot)).toEqual([])
+    expect(() => useAbility(combat, shot, nth(combat, 1))).toThrow(CombatError)
+    // A wall 1 cell high does not hide.
+    const low = shooting(area([{ x: 4, z: 5, levels: 2 }]), at(1, 5), at(7, 5))
+    expect(abilityTargets(low, nth(low, 0), shot)).toEqual([nth(low, 1)])
+  })
+
+  it('has a disadvantage with a standing character on the line, ally or enemy', () => {
+    for (const between of [hero('friend'), goblin('other')]) {
+      // Both d20 of the disadvantage: 18 and 3; the 3 is kept and misses.
+      const combat = shooting(
+        area(),
+        at(1, 5),
+        at(7, 5),
+        [{ character: between, position: at(4, 5) }],
+        18,
+        3,
+      )
+      const user = nth(combat, 0)
+      expect(aim(combat, user, shot, nth(combat, 1))).toMatchObject({
+        blocked: false,
+        situations: ['screened'],
+        mode: 'disadvantage',
+      })
+      const result = useAbility(combat, shot, nth(combat, 1))
+      expect(result.check?.rolls).toEqual([18, 3])
+      expect(result).toMatchObject({ situations: ['screened'], mode: 'disadvantage' })
+    }
+  })
+
+  it('is not screened by a knocked out character, nor by one beside the line', () => {
+    const down = hero('down')
+    const combat = shooting(area(), at(1, 5), at(7, 5), [
+      { character: down, position: at(4, 5) },
+      { character: hero('aside'), position: at(4, 6) },
+    ])
+    down.hp = 0
+    expect(aim(combat, nth(combat, 0), shot, nth(combat, 1)).situations).toEqual([])
+  })
+
+  it('gives the advantage of height in melee too, and no line of sight is needed', () => {
+    const combat = startCombat(area([{ x: 5, z: 5, levels: 2 }]), scripted(15, 5), [
+      { character: hero(), position: at(5, 5, FLOOR + 2) },
+      { character: goblin(), position: at(6, 5) },
+    ])
+    expect(aim(combat, nth(combat, 0), PUNCH, nth(combat, 1))).toMatchObject({
+      range: 1,
+      inRange: true,
+      blocked: false,
+      situations: ['higher'],
+      mode: 'advantage',
+    })
   })
 })
 

@@ -3,9 +3,10 @@
  * Combat panel: the combat tracker (right: the characters in the order
  * they will play, the current one first, with hit points and the movement
  * left), the log and the actions of the player's turn (bottom centre), and
- * the result once the combat is over. Purely presentational: shows a `CombatView` and
- * emits the player's choices; moving and targeting are done by clicking
- * the map.
+ * the result once the combat is over. Next to the actions, a hint tells
+ * how the attack would reach the enemy under the cursor. Purely
+ * presentational: shows a `CombatView` and emits the player's choices;
+ * moving and targeting are done by clicking the map.
  */
 import { computed } from 'vue'
 import type { CombatView, UnitView } from '@/app/combat/combatSession'
@@ -31,7 +32,7 @@ const emit = defineEmits<{
 }>()
 
 const BUTTONS: readonly { action: CombatAction; label: string; title: string }[] = [
-  { action: 'attack', label: 'Attack', title: 'Basic attack on the adjacent enemy' },
+  { action: 'attack', label: 'Attack', title: 'Basic attack on the weakest enemy in reach' },
   { action: 'defend', label: 'Defend', title: 'Attacks against you have disadvantage' },
   { action: 'disengage', label: 'Disengage', title: 'Your moves provoke no attack of opportunity' },
   { action: 'endTurn', label: 'End turn', title: 'Pass to the next character' },
@@ -80,7 +81,7 @@ const BUTTONS: readonly { action: CombatAction; label: string; title: string }[]
     </div>
     <nav v-else class="actions" aria-label="Actions">
       <span class="turn">
-        {{ view.playerTurn ? 'Your turn: click a cell to move' : 'Enemy turn' }}
+        {{ view.hint ?? (view.playerTurn ? 'Your turn: click a cell to move' : 'Enemy turn') }}
       </span>
       <button
         v-for="button in BUTTONS"

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createArenaMap } from '@/core/generators/arenaMap'
+import { Material } from '@/core/materials'
 import { WalkArea, type Stand } from '@/core/navigation/walkArea'
 import { startCombat, type Combat } from '@/core/rules/combat'
 import type { Rng } from '@/core/rules/rng'
+import { packVoxel } from '@/core/voxel'
+import { VoxelMap } from '@/core/voxelMap'
 import {
   CombatSession,
   DANGER_COLOR,
@@ -11,7 +13,7 @@ import {
   type CombatStage,
   type CombatView,
 } from './combatSession'
-import { createPocEncounter } from './encounter'
+import { POC_ABILITIES, createPocEncounter } from './encounter'
 
 /** A generator whose `int` returns the given values in order, then 10 for ever. */
 function scripted(...values: number[]): Rng {
@@ -65,19 +67,51 @@ function recorder(): CombatStage & {
   return stage
 }
 
-/** The prototype's encounter with scripted dice; `positions` overrides where the units start. */
-function setup(rolls: number[], positions: Partial<Record<string, Stand>> = {}) {
-  const units = createPocEncounter().map((u) => ({
-    ...u,
-    position: positions[u.character.id] ?? u.position,
-  }))
-  const combat: Combat = startCombat(new WalkArea(createArenaMap()), scripted(...rolls), units)
+/** A 16 x 16 floor at level 0; `walls` are columns raised to the given top level. */
+function ground(walls: readonly { x: number; z: number; top: number }[] = []): WalkArea {
+  const map = new VoxelMap()
+  const grass = packVoxel(Material.GRASS)
+  for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) map.set(x, 0, z, grass)
+  for (const w of walls) for (let y = 1; y <= w.top; y++) map.set(w.x, y, w.z, grass)
+  return new WalkArea(map)
+}
+
+/** Where the characters stand when a test does not say. */
+const START: Readonly<Record<string, Stand>> = {
+  fighter: { x: 4, y: 0, z: 8 },
+  wizard: { x: 4, y: 0, z: 8 },
+  goblin: { x: 11, y: 0, z: 8 },
+}
+
+/**
+ * Characters of the prototype's encounter (`goblin` is its first goblin)
+ * on flat ground, with scripted dice. `positions` overrides where they
+ * start; `ids` picks who fights.
+ */
+function setup(
+  rolls: number[],
+  positions: Partial<Record<string, Stand>> = {},
+  ids: readonly string[] = ['fighter', 'goblin'],
+  area: WalkArea = ground(),
+) {
+  const cast = createPocEncounter().map((u) =>
+    u.character.id === 'goblin-a'
+      ? { ...u, character: { ...u.character, id: 'goblin', name: 'Goblin' } }
+      : u,
+  )
+  const units = ids.flatMap((id) =>
+    cast
+      .filter((u) => u.character.id === id)
+      .map((u) => ({ ...u, position: positions[id] ?? START[id] ?? u.position })),
+  )
+  const combat: Combat = startCombat(area, scripted(...rolls), units)
   const stage = recorder()
   const views: CombatView[] = []
   const session = new CombatSession(
     combat,
     stage,
     Object.fromEntries(units.map((u) => [u.character.id, u.clips])),
+    POC_ABILITIES,
     (view) => views.push(view),
   )
   return { session, stage, views, combat }
@@ -223,6 +257,66 @@ describe('CombatSession', () => {
     await session.start()
     expect(stage.calls.some((c) => c.startsWith('walk goblin'))).toBe(true)
     expect(session.view().playerTurn).toBe(true)
+  })
+
+  it('shoots from a distance and tells how the shot would go', async () => {
+    // Initiative: wizard 20 + 1, goblin 1 + 2. Bolt: 15 + 3 + 1 vs 12, 1d6 = 4 (+3).
+    const { session, stage } = setup([20, 1, 15, 4], { goblin: { x: 9, y: 0, z: 8 } }, [
+      'wizard',
+      'goblin',
+    ])
+    await session.start()
+    expect(session.view().hint).toBeNull()
+    session.hoverUnit('goblin')
+    expect(session.view().hint).toBe('Arcane bolt on Goblin: normal roll')
+    expect(session.view().can.attack).toBe(true)
+    await session.clickUnit('goblin')
+    expect(stage.calls).toContain('play wizard staff_cast')
+    expect(stage.calls).toContain('popup goblin 7 damage')
+    expect(session.view().hint).toBeNull()
+  })
+
+  it('cannot shoot through a wall or out of range, and strikes an adjacent enemy', async () => {
+    const wall = ground([{ x: 7, z: 8, top: 4 }])
+    const hidden = setup([20, 1], { goblin: { x: 9, y: 0, z: 8 } }, ['wizard', 'goblin'], wall)
+    await hidden.session.start()
+    hidden.session.hoverUnit('goblin')
+    expect(hidden.session.view().hint).toBe('Arcane bolt: no line of sight to Goblin')
+    expect(hidden.session.view().can.attack).toBe(false)
+    await hidden.session.clickUnit('goblin')
+    expect(hidden.stage.calls.some((c) => c.startsWith('play wizard'))).toBe(false)
+
+    const far = setup([20, 1], {}, ['wizard', 'goblin'])
+    await far.session.start()
+    far.session.hoverUnit('goblin')
+    expect(far.session.view().hint).toBe('Arcane bolt: Goblin is out of range (7 cells, reach 6)')
+
+    const close = setup([20, 1], { goblin: { x: 5, y: 0, z: 8 } }, ['wizard', 'goblin'])
+    await close.session.start()
+    close.session.hoverUnit('goblin')
+    expect(close.session.view().hint).toBe('Staff on Goblin: normal roll')
+    await close.session.clickUnit('goblin')
+    expect(close.stage.calls).toContain('play wizard staff_strike')
+  })
+
+  it('tells what changes the roll, in the hint and in the log', async () => {
+    // The wizard on a column 1 cell high; the fighter between it and the goblin.
+    const hill = ground([{ x: 4, z: 8, top: 2 }])
+    // Initiative wizard 20, fighter 10, goblin 1; bolt 12 + 4 hits.
+    const { session } = setup(
+      [20, 10, 1, 12, 4],
+      { wizard: { x: 4, y: 2, z: 8 }, fighter: { x: 6, y: 0, z: 8 }, goblin: { x: 8, y: 0, z: 8 } },
+      ['wizard', 'fighter', 'goblin'],
+      hill,
+    )
+    await session.start()
+    session.hoverUnit('goblin')
+    expect(session.view().hint).toBe(
+      'Arcane bolt on Goblin: cancelled: higher ground, character on the line',
+    )
+    await session.clickUnit('goblin')
+    const line = session.view().log.find((l) => l.startsWith('Wizard hits Goblin'))
+    expect(line).toContain('vs 12; cancelled: higher ground, character on the line)')
   })
 
   it('ends on a victory and ignores further inputs', async () => {

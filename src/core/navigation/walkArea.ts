@@ -78,7 +78,11 @@ export class WalkArea {
     readonly maxZ: number
   }
 
-  constructor(private readonly map: VoxelMap) {
+  /**
+   * @param map The map the stands are read from (also read by the line of
+   *   sight of the combat rules).
+   */
+  constructor(readonly map: VoxelMap) {
     let cyMin = Infinity
     let cyMax = -Infinity
     let cxMin = Infinity

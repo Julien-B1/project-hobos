@@ -10,7 +10,9 @@
  *
  * Inputs are ignored while something is being shown (`busy`), when it is
  * not the player's turn and once the combat is over. Hovering a character
- * always works: it shows where that character could go.
+ * always works: it shows where that character could go and, for an
+ * opponent on the player's turn, how the attack would reach it (range,
+ * line of sight, advantage: `CombatView.hint`).
  *
  * The rules resolve an attack at once; the screen follows the blow: the
  * target's reaction, the number over its head and its hit point bar all
@@ -19,7 +21,7 @@
  */
 import type { Stand } from '@/core/navigation/walkArea'
 import { standKey } from '@/core/navigation/walkArea'
-import { basicAttack } from '@/core/rules/ability'
+import { basicAttack, type ActiveAbility } from '@/core/rules/ability'
 import {
   MOVEMENT,
   defense,
@@ -30,8 +32,10 @@ import {
 } from '@/core/rules/character'
 import {
   abilityTargets,
+  aim,
   canDisengage,
   combatOutcome,
+  conditionsHold,
   currentCombatant,
   defend,
   disengage,
@@ -39,12 +43,15 @@ import {
   move,
   reachable,
   reachableBy,
+  sameSide,
   useAbility,
   type AbilityResult,
   type Combat,
   type CombatOutcome,
   type Combatant,
+  type Situation,
 } from '@/core/rules/combat'
+import type { RollMode } from '@/core/rules/dice'
 import { planEnemyTurn } from '@/core/rules/enemyAi'
 import type { UnitClips } from './encounter'
 
@@ -127,6 +134,12 @@ export interface CombatView {
     readonly disengage: boolean
     readonly endTurn: boolean
   }
+  /**
+   * How the attack of the current character would reach the opponent
+   * under the cursor (out of range, no line of sight, advantage...); null
+   * when there is nothing to say.
+   */
+  readonly hint: string | null
   /** Latest events, oldest first. */
   readonly log: readonly string[]
 }
@@ -143,12 +156,14 @@ export class CombatSession {
   /**
    * @param combat The combat, already started.
    * @param clips Combat clips of each character, by character id.
+   * @param abilities The abilities the characters can know, by ability id.
    * @param onChange Called with a new view after every change.
    */
   constructor(
     private readonly combat: Combat,
     private readonly stage: CombatStage,
     private readonly clips: Readonly<Record<string, UnitClips>>,
+    private readonly abilities: Readonly<Record<string, ActiveAbility>>,
     private readonly onChange: (view: CombatView) => void,
   ) {
     for (const c of combat.order) this.shownHp.set(c.character.id, c.character.hp)
@@ -207,12 +222,13 @@ export class CombatSession {
   /**
    * The cursor is over a character (null: over none): mark with corners
    * the cells it could move to, with the movement it has left on its own
-   * turn, with its whole movement otherwise.
+   * turn, with its whole movement otherwise. The hint of the view follows.
    */
   hoverUnit(id: string | null): void {
     if (id === this.hovered) return
     this.hovered = id
     this.showHoverReach()
+    this.publish()
   }
 
   /** Action: defend. */
@@ -281,8 +297,30 @@ export class CombatSession {
         disengage: free && current.movementLeft > 0 && canDisengage(combat),
         endTurn: free,
       },
+      hint: this.aimHint(),
       log: this.log,
     }
+  }
+
+  /** See {@link CombatView.hint}. */
+  private aimHint(): string | null {
+    if (this.busy || !this.playerTurn()) return null
+    const who = currentCombatant(this.combat)
+    const target = this.combat.order.find((c) => c.character.id === this.hovered)
+    if (who.acted || !target || sameSide(who, target) || isKnockedOut(target.character)) {
+      return null
+    }
+    const ability = this.basic()
+    const ranged = ability.range > 1
+    const name = target.character.name
+    const reach = aim(this.combat, who, ability, target)
+    if (!reach.inRange) {
+      return ranged
+        ? `${ability.name}: ${name} is out of range (${reach.distance} cells, reach ${reach.range})`
+        : `${ability.name}: ${name} is out of reach`
+    }
+    if (reach.blocked) return `${ability.name}: no line of sight to ${name}`
+    return `${ability.name} on ${name}: ${describeMode(reach.mode, reach.situations) || 'normal roll'}`
   }
 
   /** Whether the player may act: the combat goes on and the current character is its own, standing. */
@@ -343,9 +381,22 @@ export class CombatSession {
       await this.showAttack(this.attackOn(plan.attack))
   }
 
-  /** Basic attack of the current character. */
-  private basic() {
-    return basicAttack(weaponOf(currentCombatant(this.combat).character))
+  /**
+   * The attack of the current character, now: the first of its known
+   * abilities aimed at an enemy whose conditions hold, else its basic
+   * attack. A character with a ranged ability and a melee weapon thus
+   * shoots from afar and strikes when an enemy is adjacent.
+   */
+  private basic(): ActiveAbility {
+    const who = currentCombatant(this.combat)
+    const known = who.character.abilities.flatMap((id) => {
+      const ability = this.abilities[id]
+      return ability?.target === 'enemy' && ability.radius === 0 ? [ability] : []
+    })
+    return (
+      known.find((ability) => conditionsHold(this.combat, who, ability)) ??
+      basicAttack(weaponOf(who.character))
+    )
   }
 
   /** Who the current character can hit with its basic attack now. */
@@ -388,9 +439,10 @@ export class CombatSession {
     this.say(describeAttack(result))
     this.publish()
     const clips = this.clips[user.id]
-    const attack = clips?.attack ?? ''
+    const gesture = (result.ability.range > 1 ? clips?.ranged : undefined) ?? clips
+    const attack = gesture?.attack ?? ''
     const swing = this.stage.play(user.id, attack)
-    await this.stage.wait(this.stage.clipDuration(user.id, attack) * (clips?.impact ?? 1))
+    await this.stage.wait(this.stage.clipDuration(user.id, attack) * (gesture?.impact ?? 1))
     if (!result.check?.success) {
       this.stage.popup(target.id, 'MISS', 'miss')
       await swing
@@ -453,7 +505,25 @@ const END_LINE: Readonly<Record<Exclude<CombatOutcome, 'ongoing'>, string>> = {
   defeat: 'Defeat.',
 }
 
-/** One line telling an attack: the roll, the target number and the result. */
+/** How a situation reads in the log and in the hint. */
+const SITUATION_LABEL: Readonly<Record<Situation, string>> = {
+  higher: 'higher ground',
+  helped: 'helped',
+  defending: 'target defending',
+  screened: 'character on the line',
+}
+
+/**
+ * How a check is rolled and why, as `advantage: higher ground`; empty
+ * when nothing changes it. Situations that cancel read `cancelled: ...`.
+ */
+export function describeMode(mode: RollMode, situations: readonly Situation[]): string {
+  if (situations.length === 0) return ''
+  const why = situations.map((s) => SITUATION_LABEL[s]).join(', ')
+  return `${mode === 'normal' ? 'cancelled' : mode}: ${why}`
+}
+
+/** One line telling an attack: the roll, the target number, what changed the roll and the result. */
 export function describeAttack(result: AbilityResult): string {
   const user = result.user.character.name
   const target = result.target.character.name
@@ -461,7 +531,8 @@ export function describeAttack(result: AbilityResult): string {
   if (!check) return `${user} uses ${result.ability.name} on ${target}.`
   const bonus = check.total - check.natural
   const dice = check.rolls.length > 1 ? `[${check.rolls.join(', ')}] ` : ''
-  const roll = `${dice}${check.natural} ${bonus < 0 ? '-' : '+'} ${Math.abs(bonus)} = ${check.total} vs ${defense(result.target.character)}`
+  const mode = describeMode(result.mode, result.situations)
+  const roll = `${dice}${check.natural} ${bonus < 0 ? '-' : '+'} ${Math.abs(bonus)} = ${check.total} vs ${defense(result.target.character)}${mode ? `; ${mode}` : ''}`
   if (!check.success) return `${user} misses ${target} (${roll}).`
   const end = result.knockedOut ? `: ${target} is knocked out` : ''
   return `${user} ${check.critical ? 'crits' : 'hits'} ${target} (${roll}) for ${result.damage}${end}.`

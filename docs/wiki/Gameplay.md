@@ -155,6 +155,21 @@ attacks.
   disadvantage. It applies to every ranged ability, spells included, not
   to melee. An area only needs a line of sight to its target cell.
 
+As implemented (`core/rules/lineOfSight.ts`, `aim` of `combat.ts`):
+
+- The line joins the eyes of the two characters (the third voxel above
+  the ground they stand on, about 1.25 world unit up). It is the same
+  both ways. A wall 1 cell high does not hide; one 2 cells high does.
+- Any voxel but air and water stops the line, foliage included. A line
+  passing exactly between two voxels touching by an edge is stopped only
+  when both stop it.
+- A standing character whose body the line crosses gives the
+  disadvantage; a knocked out one does not.
+- "Higher" means at least 1 cell (2 voxel levels) above the target. The
+  advantage is given to every check against the other side, melee
+  included (table of _Resolution_); the extra range to ranged abilities
+  only.
+
 ### Zero hit points
 
 The character is knocked out where it stands. An item or a spell can get
@@ -190,29 +205,40 @@ that unlock content, the exact effect of each status.
 
 In `src/core/rules/` (pure TypeScript, unit-tested):
 
-| Module         | Content                                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rng.ts`       | seeded random stream (mulberry32), resumable from its state                                                                                  |
-| `dice.ts`      | d20 check with advantage and disadvantage, damage formulas                                                                                   |
-| `character.ts` | sheet, weapon, armour, derived values                                                                                                        |
-| `ability.ts`   | ability model, basic attack from a weapon, cost check                                                                                        |
-| `combat.ts`    | initiative, turn (move and action), abilities on a target, Help, Defend, Disengage, attack of opportunity, outcome, recovery after a victory |
-| `enemyAi.ts`   | behaviour of a melee enemy: attack, or walk next to an opponent and attack, or approach                                                      |
+| Module           | Content                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rng.ts`         | seeded random stream (mulberry32), resumable from its state                                                                                                                           |
+| `dice.ts`        | d20 check with advantage and disadvantage, damage formulas                                                                                                                            |
+| `character.ts`   | sheet, weapon, armour, derived values                                                                                                                                                 |
+| `ability.ts`     | ability model, basic attack from a weapon, cost check                                                                                                                                 |
+| `combat.ts`      | initiative, turn (move and action), abilities on a target, range, height and line of sight (`aim`), Help, Defend, Disengage, attack of opportunity, outcome, recovery after a victory |
+| `lineOfSight.ts` | line of sight between two stands through the voxels                                                                                                                                   |
+| `enemyAi.ts`     | behaviour of a melee enemy: attack, or walk next to an opponent and attack, or approach                                                                                               |
 
 ### Combat prototype
 
-`?map=arena` (or the map picker) starts a combat on a flat 16 x 16 grass
-map: one fighter of the player against one goblin, both level 2.
+`?map=arena` (or the map picker) starts a combat on a 16 x 16 grass map
+with a wall 2 cells high (it hides) and a hill of two terraces (its top
+is 2 cells up): a fighter and a wizard of the player against two goblins,
+all level 2.
 
-- The cells the fighter can move to with the movement it has left are
-  marked: blue, or orange when the way there provokes an attack of
-  opportunity. Click one to move, as many times as the movement allows.
+- The cells the current character can move to with the movement it has
+  left are marked: blue, or orange when the way there provokes an attack
+  of opportunity. Click one to move, as many times as the movement
+  allows.
 - Hovering a character marks with an "L" at each corner the cells it
   could move to (white for the party, red for an enemy).
-- Click the goblin, or the Attack button, to attack it when adjacent.
-  Defend, Disengage and End turn are buttons.
-- The goblin is played by `enemyAi.ts`. The log shows each roll
-  (`d20 + bonus = total vs defense`) and the damage.
+- Click a goblin, or the Attack button, to attack it. The fighter needs
+  it adjacent. The wizard throws its Arcane bolt (range 6, spirit; free
+  for now, where a spell costs mana points) at a goblin in range and in
+  sight, and strikes with its staff when a goblin is adjacent.
+- With the cursor on a goblin, the line next to the buttons tells how the
+  attack would reach it: out of range (distance and reach), no line of
+  sight, or the roll (`advantage: higher ground`, `disadvantage:
+character on the line`, `cancelled: ...`).
+- Defend, Disengage and End turn are buttons.
+- The goblins are played by `enemyAi.ts`. The log shows each roll
+  (`d20 + bonus = total vs defense`), what changed it and the damage.
 - When a blow lands (not when its clip ends), the damage pops over the
   target in red, or "MISS" in white, and rises as it fades; the target
   reacts and its hit points change at that moment.
@@ -223,14 +249,15 @@ map: one fighter of the player against one goblin, both level 2.
 
 In the code: `app/combat/combatSession.ts` plays the rules on the engine
 (walks, clips, marked cells) and publishes a view for
-`components/CombatPanel.vue`; `app/combat/encounter.ts` holds the two
-characters and, per attack clip, when its blow lands (`impact`); the
+`components/CombatPanel.vue`; `app/combat/encounter.ts` holds the
+characters, the abilities they know and, per attack clip, when its blow
+lands (`impact`); the
 engine drives several characters by id (`spawnActor`, `walkActor`,
 `playActorClip`, `showCells`, `showCellCorners`, `wait`,
 `actorScreenPoint`).
 
-Not started: line of sight and height on the voxels (ranged abilities
-only check the horizontal distance), areas, the Item action, the Help
-action in the prototype (one character per side), the effect of statuses
+Not started: ranged enemies (the behaviour only fights in melee), a
+projectile for ranged abilities, mana points in the prototype, areas, the
+Item action, the Help action in the prototype, the effect of statuses
 (they are only stored and counted down), passives and relics, run
 structure, rewards, unlocks.

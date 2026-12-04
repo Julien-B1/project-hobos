@@ -481,7 +481,8 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   corner cutting). A* with the octile distance; columns are cached and
   dropped on any chunk rebuild.
 - **Game rules** (`core/rules/`): seeded random stream, d20 check, character
-  sheet, ability model, combat turn on the walk area and enemy behaviour. The
+  sheet, ability model, combat turn on the walk area, line of sight through
+  the voxels and enemy behaviour. The
   combat prototype (`?map=arena`) plays them: `app/combat/` drives the
   engine's actors (several characters by id, next to the free-roaming
   one) and `render/cellMarks.ts` marks the reachable cells. See

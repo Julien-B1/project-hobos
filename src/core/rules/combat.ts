@@ -14,12 +14,12 @@
  * Rules: wiki page _Gameplay_.
  *
  * Positions are stands of the walk area (voxel coordinates of the surface
- * voxel under the feet). Not handled yet: line of sight and height
- * (ranged abilities only check the horizontal distance), areas, items,
+ * voxel under the feet). {@link aim} says how an ability reaches a
+ * target: range, height and line of sight. Not handled yet: areas, items,
  * the effect of statuses and of passives.
  */
 import type { Stand, WalkArea } from '../navigation/walkArea'
-import { MAX_STEP, standKey } from '../navigation/walkArea'
+import { CLEARANCE, MAX_STEP, standKey } from '../navigation/walkArea'
 import type { ActiveAbility, StatusId } from './ability'
 import { basicAttack, canPay } from './ability'
 import type { Character } from './character'
@@ -33,8 +33,9 @@ import {
   resistance,
   weaponOf,
 } from './character'
-import type { CheckResult } from './dice'
+import type { CheckResult, RollMode } from './dice'
 import { rollCheck, rollDice, rollMode } from './dice'
+import { sightLine } from './lineOfSight'
 import type { Rng } from './rng'
 
 /** A status on a character and the turns it still lasts. */
@@ -90,6 +91,35 @@ export interface Combat {
 /** State of a combat: won when every enemy is knocked out, lost when the whole party is. */
 export type CombatOutcome = 'ongoing' | 'victory' | 'defeat'
 
+/** Voxel levels in one cell of height (a cell is 1 world unit, a voxel half of it). */
+export const LEVELS_PER_CELL = 2
+
+/** Most cells of range a ranged ability gains from shooting down. */
+export const MAX_HEIGHT_RANGE = 3
+
+/**
+ * A situation changing a check: `higher` and `helped` each give an
+ * advantage, `defending` and `screened` (a character on the line of a
+ * ranged ability) each a disadvantage.
+ */
+export type Situation = 'higher' | 'helped' | 'defending' | 'screened'
+
+/** How an ability of a character reaches a target: see {@link aim}. */
+export interface Aim {
+  /** Horizontal distance in cells, diagonals counting 1. */
+  distance: number
+  /** Reach of the ability from there, height bonus included, in cells. */
+  range: number
+  /** The target is within `range` (adjacent, for a melee ability). */
+  inRange: boolean
+  /** Terrain cuts the line of sight (ranged abilities only). */
+  blocked: boolean
+  /** What would change the check, were it rolled now. */
+  situations: Situation[]
+  /** How the d20 of the check would be rolled. */
+  mode: RollMode
+}
+
 /** What an ability did to its target. */
 export interface AbilityResult {
   user: Combatant
@@ -97,6 +127,10 @@ export interface AbilityResult {
   ability: ActiveAbility
   /** The check rolled; `null` when the ability has none. */
   check: CheckResult | null
+  /** What changed the check (empty without a check). */
+  situations: Situation[]
+  /** How the d20 of the check was rolled. */
+  mode: RollMode
   /** Hit points lost by the target. */
   damage: number
   /** Hit points regained by the target. */
@@ -346,7 +380,8 @@ export function move(combat: Combat, to: Stand): MoveResult {
  *   when the ability heals (it gets them back up).
  *
  * Range 1 is adjacency ({@link isAdjacent}); a longer range is the
- * horizontal distance in cells, diagonals counting 1.
+ * horizontal distance in cells, diagonals counting 1, longer from above
+ * and cut by terrain on the line of sight ({@link aim}).
  *
  * @throws CombatError for a `cell` target or a radius: areas are not handled yet.
  */
@@ -358,19 +393,91 @@ export function abilityTargets(
   if (ability.target === 'cell' || ability.radius > 0) {
     throw new CombatError('Area abilities are not handled yet')
   }
-  for (const condition of ability.conditions) {
-    const enemies = adjacentEnemies(combat, user).length > 0
-    if (condition === 'adjacentEnemy' && !enemies) return []
-    if (condition === 'noAdjacentEnemy' && enemies) return []
-    if (condition === 'adjacentAlly' && adjacentAllies(combat, user).length === 0) return []
-  }
+  if (!conditionsHold(combat, user, ability)) return []
   if (ability.target === 'self') return [user]
   const heals = ability.effects.some((e) => e.type === 'heal')
   return combat.order.filter((c) => {
-    if (c === user || !inRange(user.position, c.position, ability.range)) return false
-    if (ability.target === 'enemy') return !sameSide(c, user) && !isKnockedOut(c.character)
-    return sameSide(c, user) && (heals || !isKnockedOut(c.character))
+    if (c === user) return false
+    if (ability.target === 'enemy') {
+      if (sameSide(c, user) || isKnockedOut(c.character)) return false
+    } else if (!sameSide(c, user) || (!heals && isKnockedOut(c.character))) return false
+    const reach = aim(combat, user, ability, c)
+    return reach.inRange && !reach.blocked
   })
+}
+
+/** True when every condition of an ability holds for `user` now. */
+export function conditionsHold(combat: Combat, user: Combatant, ability: ActiveAbility): boolean {
+  const enemies = adjacentEnemies(combat, user).length > 0
+  return ability.conditions.every((condition) => {
+    if (condition === 'adjacentEnemy') return enemies
+    if (condition === 'noAdjacentEnemy') return !enemies
+    return adjacentAllies(combat, user).length > 0
+  })
+}
+
+/**
+ * How `ability` used by `user` reaches `target`, where they stand now.
+ *
+ * - A melee ability (range 1 or less) reaches adjacent characters only.
+ * - A ranged one reaches {@link Aim.range} cells: its own range plus 1
+ *   per cell the user stands higher than the target
+ *   ({@link LEVELS_PER_CELL} levels), up to {@link MAX_HEIGHT_RANGE}.
+ *   Terrain on the line of sight (`lineOfSight.ts`) blocks it; a
+ *   standing character on that line gives a disadvantage.
+ * - Against the other side, a user at least one cell higher has an
+ *   advantage, a helped user too; a defending target gives a
+ *   disadvantage. Advantages and disadvantages cancel one for one.
+ *
+ * Conditions and costs of the ability are not looked at.
+ */
+export function aim(
+  combat: Combat,
+  user: Combatant,
+  ability: ActiveAbility,
+  target: Combatant,
+): Aim {
+  const from = user.position
+  const to = target.position
+  const distance = Math.max(Math.abs(from.x - to.x), Math.abs(from.z - to.z))
+  const cellsHigher = Math.floor((from.y - to.y) / LEVELS_PER_CELL)
+  const ranged = ability.range > 1
+  const range = ranged
+    ? ability.range + Math.min(MAX_HEIGHT_RANGE, Math.max(0, cellsHigher))
+    : ability.range
+  const opposed = !sameSide(user, target)
+  const situations: Situation[] = []
+  if (opposed && cellsHigher >= 1) situations.push('higher')
+  if (user.helped) situations.push('helped')
+  if (opposed && target.defending) situations.push('defending')
+  let blocked = false
+  if (ranged && user !== target) {
+    const line = sightLine(combat.area.map, from, to)
+    blocked = !line.clear
+    const screened = combat.order.some(
+      (c) =>
+        c !== user &&
+        c !== target &&
+        !isKnockedOut(c.character) &&
+        line.voxels.some(
+          (v) =>
+            v.x === c.position.x &&
+            v.z === c.position.z &&
+            v.y > c.position.y &&
+            v.y <= c.position.y + CLEARANCE,
+        ),
+    )
+    if (screened) situations.push('screened')
+  }
+  const advantages = situations.filter((s) => s === 'higher' || s === 'helped').length
+  return {
+    distance,
+    range,
+    inRange: ranged ? distance <= range : isAdjacent(from, to),
+    blocked,
+    situations,
+    mode: rollMode(advantages, situations.length - advantages),
+  }
 }
 
 /**
@@ -500,12 +607,6 @@ function takeAction(combat: Combat, validate?: () => void): Combatant {
   return who
 }
 
-/** True when `b` is within `range` cells of `a` (see {@link abilityTargets}). */
-function inRange(a: Stand, b: Stand, range: number): boolean {
-  if (range <= 1) return isAdjacent(a, b)
-  return Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)) <= range
-}
-
 /** Enemies able to make an attack of opportunity on `mover` this turn. */
 function opportunityThreats(combat: Combat, mover: Combatant): Combatant[] {
   if (mover.disengaged) return []
@@ -536,6 +637,8 @@ function resolve(
     target,
     ability,
     check: null,
+    situations: [],
+    mode: 'normal',
     damage: 0,
     healed: 0,
     statuses: [],
@@ -543,17 +646,13 @@ function resolve(
   }
   if (ability.check) {
     const { attribute, versus } = ability.check
-    const advantages = user.helped ? 1 : 0
+    const { situations, mode } = aim(combat, user, ability, target)
+    result.situations = situations
+    result.mode = mode
     user.helped = false
-    const disadvantages = target.defending && !sameSide(user, target) ? 1 : 0
     const targetValue =
       versus === 'defense' ? defense(target.character) : resistance(target.character, versus)
-    result.check = rollCheck(
-      combat.rng,
-      checkBonus(user.character, attribute),
-      targetValue,
-      rollMode(advantages, disadvantages),
-    )
+    result.check = rollCheck(combat.rng, checkBonus(user.character, attribute), targetValue, mode)
     if (!result.check.success) return result
   }
   const critical = result.check?.critical ?? false

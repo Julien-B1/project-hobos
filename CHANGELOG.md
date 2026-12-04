@@ -23,6 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provokes an attack of opportunity), click to move or attack, action
   buttons, hit point bars, a log of the rolls; the goblin is played by
   `core/rules/enemyAi.ts`. The engine now drives several characters by id.
+- Rules, line of sight and height (`core/rules/lineOfSight.ts`, `aim` of
+  `combat.ts`): a ranged ability needs a line of sight through the voxels
+  (terrain blocks it, a standing character on it gives a disadvantage)
+  and gains 1 cell of range per cell of height over its target, up to 3;
+  a character at least 1 cell higher than its target has an advantage.
+  `AbilityResult` tells what changed the roll (`situations`, `mode`).
+- Combat prototype: a wizard joins the fighter (Arcane bolt at range 6,
+  staff in melee) against two goblins; the arena has a wall 2 cells high
+  and a hill of two terraces. With the cursor on a goblin, the panel
+  tells how the attack would reach it (out of range, no line of sight,
+  advantage or disadvantage and why); the log tells it for each roll.
 - Animation library: 42 clips generated from text with NVIDIA Kimodo
   (`tooling/kimodo/`): idle, combat and crouched idles, walk, run, sneak,
   limp; turns; hop, jump down, climb up; punch, kick, dodges, block,
@@ -38,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `createArenaMap` takes no size any more: the arena has a fixed layout
+  (`ARENA_LAYOUT`). `WalkArea.map` is public. `CombatSession` takes the
+  abilities the characters can know.
 - Rules: the movement of a turn (5 cells) can be split into several moves,
   before and after the action (`Combatant.movementLeft` replaces `moved`);
   `reachableBy` gives what any character could reach.

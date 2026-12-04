@@ -36,7 +36,7 @@ import {
   type CombatView,
   type PopupKind,
 } from '@/app/combat/combatSession'
-import { createPocEncounter } from '@/app/combat/encounter'
+import { POC_ABILITIES, createPocEncounter } from '@/app/combat/encounter'
 import type { CombatAction } from './CombatPanel.vue'
 import { startCombat } from '@/core/rules/combat'
 import { createRng } from '@/core/rules/rng'
@@ -95,8 +95,8 @@ const RULES = {
 } satisfies ClipRules
 
 /**
- * The same characters ready for combat: sword in hand from the start, and
- * back to their own guard after a sword clip.
+ * The same characters ready for combat: weapon in hand from the start, and
+ * back to their own guard after a weapon clip.
  */
 const COMBATANTS = {
   fighter: {
@@ -112,7 +112,11 @@ const COMBATANTS = {
       sword_hit: { weapon: 'sword', then: 'goblin_combat_idle' },
     } satisfies ClipRules,
   },
-  wizard: { ...CHARACTERS.wizard, rules: RULES },
+  wizard: {
+    ...CHARACTERS.wizard,
+    clips: { ...CHARACTERS.wizard.clips, idle: 'staff_idle' },
+    rules: RULES,
+  },
 } as const
 
 const props = defineProps<{
@@ -309,6 +313,7 @@ async function startEncounter(engine: Engine, seed: number): Promise<void> {
     combat,
     stage,
     Object.fromEntries(units.map((unit) => [unit.character.id, unit.clips])),
+    POC_ABILITIES,
     (view) => {
       if (!unmounted) emit('combat', view)
     },
