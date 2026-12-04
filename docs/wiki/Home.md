@@ -16,6 +16,8 @@ documentation; the repository README only covers setup and daily usage.
 - [[Structures]]: parametric map objects (bridges, later buildings), the seven
   river crossings, how a crossing is chosen and placed, the bridges showcase
   map (`?map=bridges`).
+- [[Gameplay]]: rules of the game (simplified d20, run structure) and their
+  implementation state.
 - [[Conventions]]: world frame, units, voxel levels, camera and input conventions.
 - [[Development Environment|Development-Environment]]: Docker stack, `make`
   targets, dev container, troubleshooting.
@@ -23,6 +25,9 @@ documentation; the repository README only covers setup and daily usage.
   terrain rendering, trees, structures, cut section, output encoding).
 
 ## Status
+
+Current topic: gameplay rules (`src/core/rules/`), see [[Gameplay]]. The
+Kimodo animation work is set aside.
 
 Current character work includes a selectable goblin with its own sword
 combat idle (`?character=goblin`); see [[Architecture]].

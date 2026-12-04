@@ -20,8 +20,9 @@ GitHub wiki).
    `make` targets (`make help`), which run inside the `app` container.
 2. **Layering** (enforced by ESLint `no-restricted-imports`):
    - `src/core/`: pure TypeScript. No import of `three`, `vue`, `src/render`
-     or `src/app`. Holds map data, coordinates, shapes, generators, and pure
-     geometry/picking maths.
+     or `src/app`. Holds map data, coordinates, shapes, generators, pure
+     geometry/picking maths, and the game rules (`src/core/rules/`, wiki
+     _Gameplay_).
    - `src/render/`: everything Three.js. Reads `core`, never mutates map data
      itself. No import of `vue` or `src/app`.
    - `src/app/`: Vue shell, HUD, input wiring. The only layer that mutates the
@@ -33,7 +34,7 @@ GitHub wiki).
    owner deferred are listed in
    [`docs/handover/02-next-steps.md`](docs/handover/02-next-steps.md). Do
    not start them, nor anticipate features nobody asked for (editor,
-   save/load, rules, post-processing...).
+   save/load, post-processing...).
 5. **Language**: English everywhere in the repository (code, comments, docs,
    wiki, changelog, commit messages).
 

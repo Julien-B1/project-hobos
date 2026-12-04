@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Gameplay rules, first step (`src/core/rules/`): seeded random stream,
+  d20 check with advantage and disadvantage, damage formulas, character
+  sheet with four attributes and its derived values, single ability model
+  (basic attack, class abilities, spells). Rules written in the wiki page
+  _Gameplay_.
+- Combat turn (`src/core/rules/combat.ts`): initiative order, one move
+  and one action per turn, abilities on a target, Help, Defend,
+  Disengage, attacks of opportunity (the proposed path provokes the
+  fewest), outcome and recovery of knocked out party members.
 - Animation library: 42 clips generated from text with NVIDIA Kimodo
   (`tooling/kimodo/`): idle, combat and crouched idles, walk, run, sneak,
   limp; turns; hop, jump down, climb up; punch, kick, dodges, block,

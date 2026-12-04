@@ -1,5 +1,24 @@
 # 2. What to continue
 
+## Latest topic: gameplay rules (2026-12-04)
+
+The owner set the Kimodo work aside and started gameplay. The rules he
+decided are in the wiki page _Gameplay_ (simplified d20, four attributes,
+runs of 4 loops in the manner of Slay the Spire and The Binding of
+Isaac). Done: step 1 (wiki page), step 2 (data model in
+`src/core/rules/`: seeded random, dice, character sheet, abilities) and
+step 3 (combat turn in `combat.ts`: initiative, move, actions, attack of
+opportunity). Agreed next step:
+
+4. line of sight and height on the voxels.
+
+Open questions for the owner: do areas hit the user's own side; what
+each status does; the Item action waits for consumables. Nothing in
+`render` or `app` uses the rules yet.
+
+Content (classes, relics, enemies, prices, unlocks) is left for later:
+wait for the owner. Numbers in the formulas are first values to tune.
+
 ## Latest topic: Kimodo animation library (2026-11-29)
 
 Awaiting the owner's choices on wiring the new clips into the game:

@@ -470,6 +470,9 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   most 2 levels up or down; diagonals need both orthogonal moves (no
   corner cutting). A* with the octile distance; columns are cached and
   dropped on any chunk rebuild.
+- **Game rules** (`core/rules/`): seeded random stream, d20 check, character
+  sheet, ability model and combat turn on the walk area; nothing reads
+  them yet. See [[Gameplay]].
 - **Edits** (debug): `src/app/editing/debugEdits.ts` writes to the map from
   the engine's `hoveredHit` (`Shift` + click places a stone voxel on the
   surface). The map marks the
