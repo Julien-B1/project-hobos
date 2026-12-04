@@ -20,6 +20,10 @@ from pose_solver import P, V, pose
 FPS = 24
 LAST = 97
 CLIP = "goblin_combat_idle"
+# Leg (hip to ankle) and arm (shoulder to wrist) of the body the guard was
+# authored on, in model units.
+REFERENCE_LEG = 0.41
+REFERENCE_ARM = 0.256
 
 
 def sample_locomotion():
@@ -111,23 +115,32 @@ def build(source):
     rig = GoblinRig(arm)
     pose_solver.add_sockets(arm, rig)
     # An asymmetric, low guard: right foot forward, free hand up, eyes on
-    # the opponent. Targets are authored for these short arms and wide head.
+    # the opponent. Targets were authored on a body with the reference
+    # measures below; they follow the model's own legs, arms and shoulders.
+    legs = (rig.head("R_UpperLeg").z - rig.head("R_Foot").z) / REFERENCE_LEG
+    arms = (rig.head("R_UpperArm") - rig.head("R_Hand")).length / REFERENCE_ARM
+    shoulder = rig.head("R_UpperArm").z
+
+    def hand(left, forward, below):
+        """Grip target from offsets authored on the reference body."""
+        return P(left * arms, forward * arms, shoulder - 0.055 * legs - below * arms)
+
     def guard(breath=0.0, shift=0.0):
         return pose(
             neutral(),
-            hips_pos=Vector((0.006 * shift, 0.006, -0.055 - 0.006 * breath)),
+            hips_pos=Vector((0.006 * shift, 0.006, -0.055 - 0.006 * breath)) * legs,
             hips=(16, 5, 0.6 * shift),
             spine=(3, 6 + breath, 0),
             chest=(3, 3 + breath, -0.5 * shift),
             head=(-22 + shift, -5 - breath, 0),
-            R_grip=P(-0.10, 0.25 + 0.003 * shift, 0.50 - 0.003 * breath),
+            R_grip=hand(-0.10, 0.25 + 0.003 * shift, 0.152 + 0.003 * breath),
             R_axis=V(0.48, 0.15, 0.86 + 0.01 * breath),
             R_free=0.0,
             R_pole=V(-0.7, -0.4, -0.2),
-            L_grip=P(0.18, 0.14, 0.57 - 0.004 * breath),
+            L_grip=hand(0.18, 0.14, 0.082 + 0.004 * breath),
             L_pole=V(0.8, -0.2, -0.5),
-            R_ankle=P(-0.13, 0.11, rig.head("R_Foot").z),
-            L_ankle=P(0.14, -0.08, rig.head("L_Foot").z),
+            R_ankle=P(-0.13 * legs, 0.11 * legs, rig.head("R_Foot").z),
+            L_ankle=P(0.14 * legs, -0.08 * legs, rig.head("L_Foot").z),
             R_foot=(-10, 0),
             L_foot=(22, 0),
             R_curl=72.0,

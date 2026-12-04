@@ -26,7 +26,9 @@ brings one to the reference:
 conversion exactly (same shapes on every frame): sample before
 `normalise`, write after.
 
-Blender axes: the model faces -Y, +X is its left, +Z is up.
+Blender axes: the model faces -Y, +X is its left, +Z is up. A transform
+carried by the armature object or its parents is baked into the data first
+(`apply_world_transforms`).
 """
 import bpy
 from mathutils import Matrix, Vector
@@ -313,6 +315,30 @@ def write_actions(arm, samples, conversion, ground=True):
         pb.location = (0, 0, 0)
 
 
+def apply_world_transforms(arm, objects):
+    """
+    Bake the world transform of the armature and of its skinned meshes of
+    `objects` into their data, and detach them from their parents: the
+    conversion works in armature space, which must be the world (some
+    exports turn or scale the armature through a parent node).
+    """
+    skinned = [o for o in objects if o.type == "MESH" and any(m.type == "ARMATURE" and m.object == arm for m in o.modifiers)]
+    targets = [arm] + skinned
+    identity = Matrix.Identity(4)
+    if all(o.parent is None and max(abs(o.matrix_world[i][j] - identity[i][j]) for i in range(4) for j in range(4)) < 1e-6 for o in targets):
+        return
+    for o in bpy.data.objects:
+        o.select_set(False)
+    for o in targets:
+        world = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = world
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.context.view_layer.update()
+
+
 def load_normalised(path, keep_actions=False, reset=True):
     """
     Import a rigged model and normalise it; returns its armature. With
@@ -324,10 +350,13 @@ def load_normalised(path, keep_actions=False, reset=True):
     objects, actions = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in objects]
-    for o in new:
-        if o.type == "MESH" and o.name.startswith("Icosphere"):
-            bpy.data.objects.remove(o)
+    shapes = [o for o in new if o.type == "MESH" and o.name.startswith("Icosphere")]
+    new = [o for o in new if o not in shapes]
+    for o in shapes:
+        bpy.data.objects.remove(o)
     arm = next(o for o in new if o.type == "ARMATURE")
+    bpy.context.view_layer.update()
+    apply_world_transforms(arm, new)
     imported = [a for a in bpy.data.actions if a not in actions]
     samples = sample_actions(arm, imported) if keep_actions else None
     arm.animation_data_create()
