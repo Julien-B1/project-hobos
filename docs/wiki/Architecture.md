@@ -372,7 +372,11 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   and a short downward ray on the chunk meshes (water left out) puts its
   feet on the drawn ground. It casts a sun shadow: while a character is on
   the map the shadow map is redrawn every frame (one depth pass of the
-  visible chunks; measure it with probe `1`). Toon shading
+  visible chunks; measure it with probe `1`). Toon shading, shared by
+  the scenery: every chunk layer material gets the same lighting model
+  through `applyCelLighting` (surface colour from the material's own
+  colour node, no rim, no outline), so the hemisphere ambient no longer
+  reaches them
   (`actors/toonMaterial.ts`): a TSL port of the owner's GLSL toon shader,
   with its "Mika and the Witch's Mountain" preset without the specular
   spot. A custom lighting model takes everything from the first

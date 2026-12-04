@@ -5,7 +5,8 @@
  * chunk: procedural terrain (`terrainMaterial.ts`), patterned blocks
  * (`blocksMaterial.ts`), the
  * translucent water surface (`waterMaterial.ts`), the leaf cards
- * (`foliageMaterial.ts`) and the ground decoration (`scatterMaterial.ts`). The ground layers draw the battle-map grid, whose
+ * (`foliageMaterial.ts`) and the ground decoration (`scatterMaterial.ts`). All are lit
+ * with the characters' cel lighting (`applyCelLighting`). The ground layers draw the battle-map grid, whose
  * opacity uniform is returned with them.
  */
 import { positionWorld, uniform } from 'three/tsl'
@@ -22,6 +23,7 @@ import { createPropsMaterial, createScatterMaterial } from './scatterMaterial'
 import { createBlocksMaterial } from './blocksMaterial'
 import { createHoverCell, createTerrainMaterial, type HoverCell } from './terrainMaterial'
 import { createWaterMaterial } from './waterMaterial'
+import { applyCelLighting } from './actors/toonMaterial'
 import { encodeOutput } from './outputEncoding'
 
 /** Layer materials and the controls they share. */
@@ -64,6 +66,8 @@ export function createLayerMaterials(gridVisible: boolean): LayerMaterialSet {
   }
   // One mask for every layer: keep only what lies below the cut.
   for (const material of Object.values(materials)) {
+    // Same cel lighting as the characters.
+    applyCelLighting(material)
     encodeOutput(material)
     material.maskNode = positionWorld.y.lessThan(cutHeight)
     // Never drawn where the cut section says "inside matter" (stencil above

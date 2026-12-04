@@ -4,8 +4,9 @@
  * Layer: render. One directional light (the sun by day, the moon at night;
  * it may cast shadows, see `sunShadow.ts`) plus a hemisphere ambient. The
  * time of day (`timeOfDay.ts`) sets their direction, colours and
- * intensities and the background; the ambient is fairly strong so shadowed
- * ground stays readable, as in HD-2D scenes.
+ * intensities and the background. Cel-lit materials (characters and chunk
+ * layers, `actors/toonMaterial.ts`) read the directional light only; the
+ * ambient reaches the remaining standard materials.
  */
 import { DirectionalLight, HemisphereLight, Scene } from 'three/webgpu'
 import { lightDirection, type LightingPreset } from './timeOfDay'

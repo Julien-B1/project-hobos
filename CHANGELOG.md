@@ -42,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   toon shader to node materials, with its "Mika and the Witch's Mountain"
   preset, no specular spot and a 0.0015 outline that follows the colour
   of the texture.
+- Scenery shading: terrain, blocks, water, foliage, ground decoration and
+  props use the same cel lighting as the characters (two tones, crisp
+  shadows in the shade's colour, no ambient), without rim or outline.
 - Goblin: new model (`assets-src/models/goblin.glb`). Its guard now
   follows the model's own leg and arm lengths instead of fixed targets.
 - Model conversion (`humanoid.load_normalised`): a transform carried by

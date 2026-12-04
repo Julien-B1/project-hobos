@@ -1,5 +1,7 @@
 /**
- * Cel shading for characters and their weapons: two flat tones, sharp cast
+ * Cel shading for characters, their weapons and, through
+ * {@link applyCelLighting}, the scenery (terrain, blocks, water, foliage,
+ * ground decoration, props): two flat tones, sharp cast
  * shadows of the same colour as the shade, a shade derived from the surface
  * colour (darker, more saturated, cooled), a rim of light and a thin
  * outline that follows the colour of the texture.
@@ -32,6 +34,7 @@
 import {
   cameraPosition,
   clamp,
+  diffuseColor,
   float,
   max,
   min,
@@ -54,6 +57,7 @@ import {
   MeshBasicNodeMaterial,
   MeshToonNodeMaterial,
   type Node,
+  type NodeMaterial,
   type Side,
   type Texture,
 } from 'three/webgpu'
@@ -175,8 +179,14 @@ interface LightNodeLike {
 class CelLightingModel extends LightingModel {
   private done = false
 
-  /** @param albedo Surface colour (linear RGB). */
-  constructor(private readonly albedo: Node<'vec3'>) {
+  /**
+   * @param albedo Surface colour (linear RGB).
+   * @param rim Whether lit edges get the rim of light.
+   */
+  constructor(
+    private readonly albedo: Node<'vec3'>,
+    private readonly rim = true,
+  ) {
     super()
   }
 
@@ -195,13 +205,16 @@ class CelLightingModel extends LightingModel {
     const tint = mix(vec3(1, 1, 1), lightColor.div(strongest), LIGHT_TINT)
     const tones = mix(deriveTone(this.albedo, SHADE_TONE), this.albedo.mul(tint), lit)
 
+    const brightness = mix(float(NIGHT_FLOOR), float(1), clamp(strongest.div(DAYLIGHT), 0, 1))
+    const diffuse = input.reflectedLight.directDiffuse as Node<'vec3'>
+    if (!this.rim) {
+      diffuse.addAssign(tones.mul(brightness))
+      return
+    }
     // Rim of light: on the lit side, along the silhouette.
     const facing = max(normalView.dot(positionViewDirection), 0)
     const rimDot = float(1).sub(facing).mul(max(ndl, 0).pow(0.15))
     const rim = aaStep(RIM_START, 0.01, rimDot).mul(lit).mul(RIM_STRENGTH)
-
-    const brightness = mix(float(NIGHT_FLOOR), float(1), clamp(strongest.div(DAYLIGHT), 0, 1))
-    const diffuse = input.reflectedLight.directDiffuse as Node<'vec3'>
     diffuse.addAssign(tones.add(rim).mul(brightness))
   }
 
@@ -223,6 +236,19 @@ class CelNodeMaterial extends MeshToonNodeMaterial {
   override setupLightingModel(): LightingModel {
     return new CelLightingModel(this.albedo)
   }
+}
+
+/**
+ * Give the scenery `material` the same cel lighting as the characters: two
+ * tones from the first directional light, cast shadows in the shade's
+ * colour, no ambient, no specular. The surface colour is the material's
+ * own (`colorNode`, after its vertex colours and textures); its emissive
+ * stays. No rim (it would light whole faces seen at a grazing angle) and
+ * no outline (the scenery has hard edges, where an inverted hull opens).
+ */
+export function applyCelLighting<M extends NodeMaterial>(material: M): M {
+  material.setupLightingModel = () => new CelLightingModel(diffuseColor.rgb, false)
+  return material
 }
 
 /** Surface colour of a mesh: its texture, or white without one. */
