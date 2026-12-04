@@ -6,6 +6,7 @@
  */
 import { VOXEL_HEIGHT } from '../coords'
 import type { VoxelMap } from '../voxelMap'
+import { ARENA_SIZE, createArenaMap } from './arenaMap'
 import { createFlatMap } from './flatMap'
 import { StructureSet } from '../structures/structureSet'
 import { BRIDGES_LAYOUT, createBridgesWorld } from './bridgesShowcaseMap'
@@ -13,7 +14,7 @@ import { KITCHEN_SINK_LAYOUT, createKitchenSinkWorld } from './kitchenSinkMap'
 import { createRiverMap } from './riverMap'
 
 /** Identifiers of the available test maps. */
-export const TEST_MAP_IDS = ['flat', 'river', 'kitchen-sink', 'bridges'] as const
+export const TEST_MAP_IDS = ['flat', 'river', 'kitchen-sink', 'bridges', 'arena'] as const
 
 /** One of {@link TEST_MAP_IDS}. */
 export type TestMapId = (typeof TEST_MAP_IDS)[number]
@@ -74,6 +75,15 @@ export function createTestMap(id: TestMapId, options: TestMapOptions = {}): Test
         width: 32,
         depth: 32,
         home: { x: 16, y: VOXEL_HEIGHT, z: 16 },
+      }
+    case 'arena':
+      return {
+        id,
+        map: createArenaMap(),
+        structures: new StructureSet(),
+        width: ARENA_SIZE,
+        depth: ARENA_SIZE,
+        home: { x: ARENA_SIZE / 2, y: VOXEL_HEIGHT, z: ARENA_SIZE / 2 },
       }
     case 'kitchen-sink': {
       const { width, depth } = KITCHEN_SINK_LAYOUT.size

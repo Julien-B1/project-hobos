@@ -35,6 +35,7 @@ import { NO_CUT, createLayerMaterials, type LayerMaterialSet } from './materials
 import { NO_HOVER } from './terrainMaterial'
 import { SectionPlane, createStencilMaterials, type StencilMaterials } from './sectionCap'
 import { createRenderer, type RenderBackend, type RendererHandle } from './createRenderer'
+import { CellMarks, MARK_INSET } from './cellMarks'
 import { SurfaceHighlight, type SurfaceSampler } from './highlight'
 import { materialColor } from './materialPalette'
 import { BlockyMesher, HybridMesher, isTerrainVoxel } from './meshing/hybridMesher'
@@ -146,6 +147,21 @@ export interface CharacterSpec {
   readonly weapon?: { readonly url: string; readonly kind: WeaponKind }
   /** Start frozen on a clip at a time, in seconds (debug poses). */
   readonly pose?: { readonly clip: string; readonly time: number }
+}
+
+/** A character driven by the app (a combatant), next to the free-roaming one. */
+interface Actor {
+  readonly character: Character
+  /** Called once the character stands still: walk over, one-shot clip ended. */
+  waiters: (() => void)[]
+}
+
+/** A cell to mark on the ground (see {@link Engine.showCells}). */
+export interface MarkedCell {
+  /** Stand of the cell (voxel coordinates of its surface voxel). */
+  readonly stand: Stand
+  /** Colour of the mark (sRGB hex). */
+  readonly color: number
 }
 
 /** Character state for the HUD. */
@@ -299,6 +315,10 @@ export class Engine {
   private character: Character | null = null
   /** Stand the character is at, or will reach at the end of its walk. */
   private characterStand: Stand | null = null
+  /** Characters driven by the app (combatants), by id. */
+  private readonly actors = new Map<string, Actor>()
+  /** Marks on the cells the app points out (reachable cells). */
+  private readonly cellMarks: CellMarks
   /** Downward ray finding the ground under the character. */
   private readonly groundRay = new Raycaster()
 
@@ -330,6 +350,8 @@ export class Engine {
     this.scene.add(this.sectionPlane.mesh)
     this.scene.add(this.chunks.group)
     this.scene.add(this.highlight.mesh)
+    this.cellMarks = new CellMarks(this.layerMaterials.cutHeight)
+    this.scene.add(this.cellMarks.mesh)
     const terrain = options.mesher === 'faceted' ? isTerrainVoxel : (): boolean => false
     this.cutCap = new CutCap(options.map, new CapMesher(terrain, materialColor))
     this.scene.add(this.cutCap.mesh)
@@ -488,6 +510,20 @@ export class Engine {
   ): Promise<{ readonly x: number; readonly y: number; readonly z: number } | null> {
     const stand = this.walking().spawnPoint(near.x, near.z)
     if (!stand) return null
+    const character = await this.loadCharacter(spec)
+    character.placeAt(walkPoint(stand))
+    if (spec.pose) character.freeze(spec.pose.clip, spec.pose.time)
+    this.character?.dispose()
+    this.character = character
+    this.characterStand = stand
+    this.scene.add(character.root, ...character.decals)
+    this.publishCharacter()
+    const { x, y, z } = character.root.position
+    return { x, y, z }
+  }
+
+  /** Load a character model with the library clips and its weapon (see {@link spawnCharacter}). */
+  private async loadCharacter(spec: CharacterSpec): Promise<Character> {
     // Models are meshopt-compressed (`make models`).
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
     const [gltf, library, weapon] = await Promise.all([
@@ -496,7 +532,7 @@ export class Engine {
       spec.weapon ? loader.loadAsync(spec.weapon.url) : null,
     ])
     const ratio = sizeRatio(library.scene, gltf.scene)
-    const character = new Character(gltf.scene, {
+    return new Character(gltf.scene, {
       // Model-authored clips already fit this skeleton's proportions.
       clips: [
         ...adaptClips(library.animations, library.scene, gltf.scene, ratio).filter(
@@ -509,15 +545,90 @@ export class Engine {
       sockets: addSockets(library.scene, gltf.scene, ratio),
       ...(weapon && spec.weapon ? { weapon: { model: weapon.scene, kind: spec.weapon.kind } } : {}),
     })
+  }
+
+  /**
+   * Where characters can stand and walk on the map. The app's combat rules
+   * read it; it follows the edits of the map.
+   */
+  get walkable(): WalkArea {
+    return this.walking()
+  }
+
+  /**
+   * Load a character driven by the app (a combatant) and stand it on
+   * `stand`. Several can be on the map, each under its `id`; they are not
+   * selected or sent by clicks like the free-roaming character.
+   */
+  async spawnActor(id: string, spec: CharacterSpec, stand: Stand): Promise<void> {
+    const character = await this.loadCharacter(spec)
     character.placeAt(walkPoint(stand))
-    if (spec.pose) character.freeze(spec.pose.clip, spec.pose.time)
-    this.character?.dispose()
-    this.character = character
-    this.characterStand = stand
+    this.actors.get(id)?.character.dispose()
+    this.actors.set(id, { character, waiters: [] })
     this.scene.add(character.root, ...character.decals)
-    this.publishCharacter()
-    const { x, y, z } = character.root.position
-    return { x, y, z }
+  }
+
+  /**
+   * Walk an actor along `path` (stands, the first one being where it is).
+   * Resolves when it has arrived.
+   */
+  walkActor(id: string, path: readonly Stand[]): Promise<void> {
+    const actor = this.actors.get(id)
+    if (!actor || path.length < 2) return Promise.resolve()
+    actor.character.walk(path.slice(1).map(walkPoint))
+    return this.stillActor(actor)
+  }
+
+  /**
+   * Play a library clip on an actor (an attack, a hit, a defeat). Resolves
+   * when the clip has ended (at once when it cannot be played).
+   */
+  playActorClip(id: string, clip: string): Promise<void> {
+    const actor = this.actors.get(id)
+    if (!actor?.character.play(clip)) return Promise.resolve()
+    return this.stillActor(actor)
+  }
+
+  /** Turn an actor towards the centre of a stand's cell. */
+  faceActor(id: string, towards: Stand): void {
+    this.actors.get(id)?.character.face(towards.x + 0.5, towards.z + 0.5)
+  }
+
+  /** Show the ring under one actor (whose turn it is), or under none. */
+  setActiveActor(id: string | null): void {
+    for (const [key, actor] of this.actors) actor.character.selected = key === id
+  }
+
+  /** Id of the actor under the cursor (its body), or null. */
+  actorAtCursor(): string | null {
+    if (!this.pointerNdc) return null
+    this.raycaster.setFromCamera(this.pointerNdc, this.rig.camera)
+    const { origin, direction } = this.raycaster.ray
+    for (const [id, actor] of this.actors) {
+      if (actor.character.hitBy(origin, direction)) return id
+    }
+    return null
+  }
+
+  /** Mark cells on the ground (the cells a combatant can move to); none hides the marks. */
+  showCells(cells: readonly MarkedCell[]): void {
+    this.cellMarks.show(
+      cells.map(({ stand, color }) => {
+        const top = (stand.y + 1) * VOXEL_HEIGHT
+        const at = (fx: number, fz: number): number =>
+          this.groundAt(stand.x + fx, stand.z + fz, top)?.y ?? top
+        const a = MARK_INSET
+        const b = 1 - MARK_INSET
+        return { x: stand.x, z: stand.z, color, heights: [at(a, a), at(b, a), at(a, b), at(b, b)] }
+      }),
+    )
+  }
+
+  /** A promise resolved by the frame loop once `actor` stands still. */
+  private stillActor(actor: Actor): Promise<void> {
+    return new Promise((resolve) => {
+      actor.waiters.push(resolve)
+    })
   }
 
   /**
@@ -706,6 +817,8 @@ export class Engine {
     this.resizeObserver.disconnect()
     this.chunks.dispose()
     this.character?.dispose()
+    for (const actor of this.actors.values()) actor.character.dispose()
+    this.cellMarks.dispose()
     this.cutCap.dispose()
     this.sectionPlane.dispose()
     this.stencilMaterials.back.dispose()
@@ -726,9 +839,22 @@ export class Engine {
       const walking = character.walking
       character.update(Math.min(dt, MAX_FRAME_DT), (x, z, nearY) => this.groundAt(x, z, nearY))
       if (walking !== character.walking) this.publishCharacter()
-      // Never sliced: hidden whole when the ground under it is cut away.
-      applyCut([character], this.hud.cutHeight)
     }
+    for (const actor of this.actors.values()) {
+      const c = actor.character
+      c.update(Math.min(dt, MAX_FRAME_DT), (x, z, nearY) => this.groundAt(x, z, nearY))
+      if (actor.waiters.length > 0 && !c.walking && !c.acting) {
+        const waiters = actor.waiters
+        actor.waiters = []
+        for (const resolve of waiters) resolve()
+      }
+    }
+    // Never sliced: hidden whole when the ground under them is cut away.
+    const characters = [
+      ...(character ? [character] : []),
+      ...[...this.actors.values()].map((a) => a.character),
+    ]
+    applyCut(characters, this.hud.cutHeight)
     const rebuilt = this.rebuildDirtyChunks()
     if (this.capDirty || (rebuilt && this.hud.cutHeight !== null)) {
       this.capDirty = false
@@ -737,7 +863,11 @@ export class Engine {
       this.sunShadow.invalidate()
     }
     // An animated character casts a moving shadow: redraw the map every frame.
-    this.sunShadow.update(this.rig.focus, this.rig.currentDistance, rebuilt || character !== null)
+    this.sunShadow.update(
+      this.rig.focus,
+      this.rig.currentDistance,
+      rebuilt || characters.length > 0,
+    )
     // Pick every frame: the camera may move under a still cursor.
     this.updateHover()
     this.handle.renderer.render(this.scene, this.rig.camera)

@@ -373,11 +373,15 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   feet on the drawn ground. It casts a sun shadow: while a character is on
   the map the shadow map is redrawn every frame (one depth pass of the
   visible chunks; measure it with probe `1`). Toon shading
-  (`actors/toonMaterial.ts`): `MeshToonNodeMaterial` with a 2-step
-  gradient (sharp light / shade boundary), the shade tinted rather than
-  grey (emissive: surface colour times a cool tint), a crisp rim light and
-  an outline about 1 pixel wide at any zoom, in a darker shade of the
-  texture, drawn as an inverted hull
+  (`actors/toonMaterial.ts`): a TSL port of the owner's GLSL toon shader,
+  with its "Mika and the Witch's Mountain" preset without the specular
+  spot. A custom lighting model takes everything from the first
+  directional light: two tones with a soft boundary, cast shadows
+  thresholded to the same shade, the shade derived per pixel from the
+  texture in HSL (darker, more saturated, cooled towards blue-violet), a
+  rim of light, and the result dimmed with the light at night. The
+  outline follows the texture's colour (a very dark tone of it), 0.0015
+  world unit per unit of distance to the camera, drawn as an inverted hull
   (a second skinned mesh on the same geometry and skeleton, pushed out
   along the skinned normals, back faces only). The selection ring is laid
   along the ground normal.
@@ -471,8 +475,11 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   corner cutting). A* with the octile distance; columns are cached and
   dropped on any chunk rebuild.
 - **Game rules** (`core/rules/`): seeded random stream, d20 check, character
-  sheet, ability model and combat turn on the walk area; nothing reads
-  them yet. See [[Gameplay]].
+  sheet, ability model, combat turn on the walk area and enemy behaviour. The
+  combat prototype (`?map=arena`) plays them: `app/combat/` drives the
+  engine's actors (several characters by id, next to the free-roaming
+  one) and `render/cellMarks.ts` marks the reachable cells. See
+  [[Gameplay]].
 - **Edits** (debug): `src/app/editing/debugEdits.ts` writes to the map from
   the engine's `hoveredHit` (`Shift` + click places a stone voxel on the
   surface). The map marks the

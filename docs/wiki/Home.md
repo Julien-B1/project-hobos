@@ -26,7 +26,8 @@ documentation; the repository README only covers setup and daily usage.
 
 ## Status
 
-Current topic: gameplay rules (`src/core/rules/`), see [[Gameplay]]. The
+Current topic: gameplay rules (`src/core/rules/`) and a combat prototype
+(`?map=arena`), see [[Gameplay]]. The
 Kimodo animation work is set aside.
 
 Current character work includes a selectable goblin with its own sword

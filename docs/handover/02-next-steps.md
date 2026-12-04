@@ -8,7 +8,12 @@ runs of 4 loops in the manner of Slay the Spire and The Binding of
 Isaac). Done: step 1 (wiki page), step 2 (data model in
 `src/core/rules/`: seeded random, dice, character sheet, abilities) and
 step 3 (combat turn in `combat.ts`: initiative, move, actions, attack of
-opportunity). Agreed next step:
+opportunity). Then the owner asked for a combat prototype: `?map=arena`,
+one fighter against one goblin on a flat grass map (`app/combat/`,
+`CombatPanel.vue`, engine actors, `core/rules/enemyAi.ts`), and the port
+of his GLSL toon shader (`toon-shader-threejs.zip`, kept out of the
+repository) to the characters' node materials. Awaiting his feedback on
+both. Agreed next step after that:
 
 4. line of sight and height on the voxels.
 

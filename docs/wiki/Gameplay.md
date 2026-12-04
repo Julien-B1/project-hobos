@@ -187,17 +187,36 @@ that unlock content, the exact effect of each status.
 
 In `src/core/rules/` (pure TypeScript, unit-tested):
 
-| Module         | Content                                                     |
-| -------------- | ----------------------------------------------------------- |
-| `rng.ts`       | seeded random stream (mulberry32), resumable from its state |
-| `dice.ts`      | d20 check with advantage and disadvantage, damage formulas  |
-| `character.ts` | sheet, weapon, armour, derived values                       |
-| `ability.ts`   | ability model, basic attack from a weapon, cost check       |
+| Module         | Content                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rng.ts`       | seeded random stream (mulberry32), resumable from its state                                                                                  |
+| `dice.ts`      | d20 check with advantage and disadvantage, damage formulas                                                                                   |
+| `character.ts` | sheet, weapon, armour, derived values                                                                                                        |
+| `ability.ts`   | ability model, basic attack from a weapon, cost check                                                                                        |
+| `combat.ts`    | initiative, turn (move and action), abilities on a target, Help, Defend, Disengage, attack of opportunity, outcome, recovery after a victory |
+| `enemyAi.ts`   | behaviour of a melee enemy: attack, or walk next to an opponent and attack, or approach                                                      |
 
-| `combat.ts` | initiative, turn (move and action), abilities on a target, Help, Defend, Disengage, attack of opportunity, outcome, recovery after a victory |
+### Combat prototype
+
+`?map=arena` (or the map picker) starts a combat on a flat 16 x 16 grass
+map: one fighter of the player against one goblin, both level 2.
+
+- The cells the fighter can move to are marked: blue, or orange when the
+  way there provokes an attack of opportunity. Click one to move.
+- Click the goblin, or the Attack button, to attack it when adjacent.
+  Defend, Disengage and End turn are buttons.
+- The goblin is played by `enemyAi.ts`. The log shows each roll
+  (`d20 + bonus = total vs defense`) and the damage.
+- `?seed=n` fixes the dice; "Fight again" rolls a new seed.
+
+In the code: `app/combat/combatSession.ts` plays the rules on the engine
+(walks, clips, marked cells) and publishes a view for
+`components/CombatPanel.vue`; `app/combat/encounter.ts` holds the two
+characters; the engine drives several characters by id (`spawnActor`,
+`walkActor`, `playActorClip`, `showCells`).
 
 Not started: line of sight and height on the voxels (ranged abilities
-only check the horizontal distance), areas, the Item action, the effect
-of statuses (they are only stored and counted down), passives and relics,
-enemy behaviour, run structure, rewards, unlocks. Nothing in `render` or
-`app` uses the rules yet.
+only check the horizontal distance), areas, the Item action, the Help
+action in the prototype (one character per side), the effect of statuses
+(they are only stored and counted down), passives and relics, run
+structure, rewards, unlocks.

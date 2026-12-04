@@ -13,13 +13,21 @@
  * default: the round bug button at the top left shows or hides it; the
  * "?" button next to it shows the controls (one panel at a time). A
  * loading screen covers the canvas until it reports `ready`, at launch and
- * at each map change.
+ * at each map change. On the `arena` map (the combat prototype) the combat
+ * panel shows the state published by the canvas and sends the player's
+ * actions back to it.
  */
 import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import type { EngineHudState } from '@/render/engine'
 import type { TimeOfDay } from '@/render/timeOfDay'
 import type { SessionInfo } from '@/app/session'
-import { CHARACTER_ACTIONS, readUrlFlags, withMapParams, type MapSettings } from '@/app/config'
+import {
+  CHARACTER_ACTIONS,
+  randomSeed,
+  readUrlFlags,
+  withMapParams,
+  type MapSettings,
+} from '@/app/config'
 import { isTextEntryTarget } from '@/app/input/bindings'
 import GameCanvas from './components/GameCanvas.vue'
 import DebugHud from './components/DebugHud.vue'
@@ -30,6 +38,8 @@ import LoadingScreen from './components/LoadingScreen.vue'
 import ControlsHelp from './components/ControlsHelp.vue'
 import VersionBadge from './components/VersionBadge.vue'
 import ActionBar from './components/ActionBar.vue'
+import CombatPanel from './components/CombatPanel.vue'
+import type { CombatView } from '@/app/combat/combatSession'
 
 const flags = readUrlFlags()
 
@@ -52,6 +62,9 @@ const session = shallowRef<SessionInfo | null>(null)
 function onSession(info: SessionInfo): void {
   session.value = info
 }
+
+/** State of the combat being played (arena map), else null. */
+const combat = shallowRef<CombatView | null>(null)
 
 const timeOfDay = ref<TimeOfDay>(flags.timeOfDay)
 
@@ -78,6 +91,7 @@ function onApplyMap(settings: MapSettings): void {
   loading.value = true
   hud.value = null
   session.value = null
+  combat.value = null
   canvasKey.value += 1
   // replaceState: a reload or shared link reproduces the map, without
   // filling the history with every map tried.
@@ -125,6 +139,7 @@ onBeforeUnmount(() => {
       :cut-height="cutHeight"
       @hud="onHud"
       @session="onSession"
+      @combat="(view) => (combat = view)"
       @ready="loading = false"
     />
     <Transition name="fade">
@@ -168,6 +183,12 @@ onBeforeUnmount(() => {
         v-if="hud?.character?.selected"
         :actions="CHARACTER_ACTIONS[mapSettings.character]"
         @play="(clip) => canvas?.playClip(clip)"
+      />
+      <CombatPanel
+        v-if="combat"
+        :view="combat"
+        @action="(action) => canvas?.combatAction(action)"
+        @restart="onApplyMap({ ...mapSettings, seed: randomSeed() })"
       />
       <ControlsHelp v-if="panel === 'controls'" />
       <TimeOfDayPicker v-model="timeOfDay" />

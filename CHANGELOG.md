@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and one action per turn, abilities on a target, Help, Defend,
   Disengage, attacks of opportunity (the proposed path provokes the
   fewest), outcome and recovery of knocked out party members.
+- Combat prototype (`?map=arena`): a fighter against a goblin on a flat
+  16 x 16 grass map. Reachable cells are marked (orange when the way
+  provokes an attack of opportunity), click to move or attack, action
+  buttons, hit point bars, a log of the rolls; the goblin is played by
+  `core/rules/enemyAi.ts`. The engine now drives several characters by id.
 - Animation library: 42 clips generated from text with NVIDIA Kimodo
   (`tooling/kimodo/`): idle, combat and crouched idles, walk, run, sneak,
   limp; turns; hop, jump down, climb up; punch, kick, dodges, block,
@@ -30,6 +35,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tooling/blender/kimodo_clips.py`; game rules in `humanoid.clips.json`.
   `make library` rebuilds the library alone in Docker; it is now packed at
   its own 24 fps (gltfpack's 30 Hz grid missed the cycles' last frame).
+
+### Changed
+
+- Character shading: the toon material is now a port of the owner's GLSL
+  toon shader to node materials, with its "Mika and the Witch's Mountain"
+  preset, no specular spot and a 0.0015 outline that follows the colour
+  of the texture.
+- Goblin: new model (`assets-src/models/goblin.glb`). Its guard now
+  follows the model's own leg and arm lengths instead of fixed targets.
+- Model conversion (`humanoid.load_normalised`): a transform carried by
+  the armature object or its parents is baked first, so a model exported
+  with a turned armature converts correctly.
 
 ### Fixed
 

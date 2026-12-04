@@ -201,6 +201,8 @@ export class Character implements CutSupported {
   /** Feet height the walk expects (between path points), world units. */
   private expectedY = 0
   private yaw = 0
+  /** Yaw to turn to while standing (see {@link face}); null when none. */
+  private faceGoal: number | null = null
   private time = 0
   private selectedFlag = false
   private shownFlag = true
@@ -347,6 +349,20 @@ export class Character implements CutSupported {
   /** Next point of the walk, or null when standing. */
   get nextPoint(): WalkPoint | null {
     return this.path[0] ?? null
+  }
+
+  /**
+   * Whether a one-shot clip is playing (an attack, a hit...): false once
+   * it has ended, held on its last frame or handed over to a standing clip.
+   */
+  get acting(): boolean {
+    return this.current.loop === LoopOnce && this.current.isRunning()
+  }
+
+  /** Turn towards a point (world x, z) while standing; a walk turns by itself. */
+  face(x: number, z: number): void {
+    const p = this.root.position
+    if (Math.hypot(x - p.x, z - p.z) > 1e-6) this.faceGoal = Math.atan2(x - p.x, z - p.z)
   }
 
   /** Put the character on a point, standing, facing +Z. */
@@ -499,7 +515,11 @@ export class Character implements CutSupported {
   /** Move along the path; returns whether the position changed. */
   private advance(dt: number, ground: GroundProbe): boolean {
     const target = this.path[0]
-    if (!target) return false
+    if (!target) {
+      if (this.faceGoal !== null) this.turnTowards(this.faceGoal, dt)
+      return false
+    }
+    this.faceGoal = null
     const p = this.root.position
     if (target.hop && !this.hop) {
       const to = ground(target.x, target.z, target.y)

@@ -63,8 +63,9 @@ character, behind a loading screen (also shown at each map change); the
 farthest zoom shows the whole map. URL switches:
 `?forceWebGL=1` forces the WebGL 2 backend; `?seed=42` and `?size=24` fix
 the river map's seed and size; `?map=flat`,
-`?map=kitchen-sink` (every element in one hand-made map) or `?map=bridges`
-(100 x 24 river, one crossing of each kind) loads another test map;
+`?map=kitchen-sink` (every element in one hand-made map), `?map=bridges`
+(100 x 24 river, one crossing of each kind) or `?map=arena` (the combat
+prototype) loads another test map;
 `?hud=on` starts with the debug HUD shown; `?character=fighter` swaps the
 wizard for the fighter. The map picker at the bottom right switches map, seed (🎲 for
 a random one) and size without reloading, and updates the URL to match; `?cam=x,z,distance,yaw` frames the camera on

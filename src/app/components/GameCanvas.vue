@@ -18,13 +18,23 @@
  * the engine, frame the whole map as the farthest zoom, load the
  * character and centre the camera on it, draw a first frame, then emit
  * `ready`.
+ *
+ * The `arena` map is the combat prototype: instead of the free-roaming
+ * character, the encounter's characters are loaded and a `CombatSession`
+ * plays the combat on the engine; clicks go to the session (move, attack)
+ * and its view is emitted as `combat`.
  */
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { TimeOfDay } from '@/render/timeOfDay'
 import { Engine, type EngineHudState } from '@/render/engine'
 import type { ClipRules } from '@/render/actors/animationLibrary'
 import { config, readUrlFlags, type MapSettings } from '@/app/config'
-import { bindInputs } from '@/app/input/bindings'
+import { bindInputs, type InputTarget } from '@/app/input/bindings'
+import { CombatSession, type CombatStage, type CombatView } from '@/app/combat/combatSession'
+import { createPocEncounter } from '@/app/combat/encounter'
+import type { CombatAction } from './CombatPanel.vue'
+import { startCombat } from '@/core/rules/combat'
+import { createRng } from '@/core/rules/rng'
 import { createDebugEdits } from '@/app/editing/debugEdits'
 import { createTestMap } from '@/core/generators/catalog'
 import type { SessionInfo } from '@/app/session'
@@ -73,6 +83,33 @@ const CHARACTERS = {
   },
 } as const
 
+/** Rules of the library clips, plus the goblin's own guard. */
+const RULES = {
+  ...clipRules,
+  goblin_combat_idle: { weapon: 'sword', loop: true },
+} satisfies ClipRules
+
+/**
+ * The same characters ready for combat: sword in hand from the start, and
+ * back to their own guard after a sword clip.
+ */
+const COMBATANTS = {
+  fighter: {
+    ...CHARACTERS.fighter,
+    clips: { ...CHARACTERS.fighter.clips, idle: 'sword_idle' },
+    rules: RULES,
+  },
+  goblin: {
+    ...CHARACTERS.goblin,
+    rules: {
+      ...RULES,
+      sword_slash: { weapon: 'sword', then: 'goblin_combat_idle' },
+      sword_hit: { weapon: 'sword', then: 'goblin_combat_idle' },
+    } satisfies ClipRules,
+  },
+  wizard: { ...CHARACTERS.wizard, rules: RULES },
+} as const
+
 const props = defineProps<{
   /** Lighting of the scene; changes are applied live. */
   timeOfDay: TimeOfDay
@@ -89,6 +126,8 @@ const emit = defineEmits<{
   hud: [state: EngineHudState]
   /** Fired once at mount with the settings this map runs with. */
   session: [info: SessionInfo]
+  /** Fired with each new state of the combat (arena map only). */
+  combat: [view: CombatView]
   /** Fired once everything is loaded and drawn (or failed): hide the loading screen. */
   ready: []
 }>()
@@ -98,6 +137,8 @@ const error = ref<string | null>(null)
 
 let engine: Engine | null = null
 let unbindInputs: (() => void) | null = null
+/** The combat being played (arena map only). */
+let session: CombatSession | null = null
 let unmounted = false
 
 /** Whether the component was unmounted (read through a call: it changes across awaits). */
@@ -163,28 +204,32 @@ onMounted(async () => {
     rig.setFitRadius(Math.hypot(world.width, world.depth) / 2)
     const engineRef = engine
     const edits = createDebugEdits(world.map, () => engineRef.hoveredHit)
-    unbindInputs = bindInputs(canvas.value, engine, config.input, edits)
+    const inCombat = world.id === 'arena'
+    const target = inCombat ? combatInputs(engineRef) : engineRef
+    unbindInputs = bindInputs(canvas.value, target, config.input, edits)
     engine.start()
-    const feet = await engine
-      .spawnCharacter(
-        {
-          ...CHARACTERS[character],
-          libraryUrl: humanoidUrl,
-          rules: {
-            ...clipRules,
-            goblin_combat_idle: { weapon: 'sword', loop: true },
-          } satisfies ClipRules,
-          ...(flags.pose ? { pose: flags.pose } : {}),
-        },
-        flags.spawn ?? world.home,
-      )
-      .catch((e: unknown) => {
-        console.warn('Character failed to load:', e)
-        return null
-      })
-    if (isUnmounted()) return
-    // Start on the character (also the reset view, see Engine.resetView).
-    if (feet) rig.setHome(feet.x, feet.y, feet.z)
+    if (inCombat) {
+      await startEncounter(engineRef, seed ?? flags.seed)
+      if (isUnmounted()) return
+    } else {
+      const feet = await engine
+        .spawnCharacter(
+          {
+            ...CHARACTERS[character],
+            libraryUrl: humanoidUrl,
+            rules: RULES,
+            ...(flags.pose ? { pose: flags.pose } : {}),
+          },
+          flags.spawn ?? world.home,
+        )
+        .catch((e: unknown) => {
+          console.warn('Character failed to load:', e)
+          return null
+        })
+      if (isUnmounted()) return
+      // Start on the character (also the reset view, see Engine.resetView).
+      if (feet) rig.setHome(feet.x, feet.y, feet.z)
+    }
     // Optional start-up view (`?cam=`), e.g. for reproducible screenshots.
     const view = flags.camera
     if (view) {
@@ -198,6 +243,86 @@ onMounted(async () => {
   }
   if (!isUnmounted()) emit('ready')
 })
+
+/**
+ * Load the encounter's characters and start the combat on `engine`. The
+ * session begins once a first frame is drawn (see `onMounted`).
+ */
+async function startEncounter(engine: Engine, seed: number): Promise<void> {
+  const units = createPocEncounter()
+  await Promise.all(
+    units.map((unit) =>
+      engine.spawnActor(
+        unit.character.id,
+        { ...COMBATANTS[unit.model], libraryUrl: humanoidUrl },
+        unit.position,
+      ),
+    ),
+  )
+  const stage: CombatStage = {
+    walk: (id, path) => engine.walkActor(id, path),
+    play: (id, clip) => engine.playActorClip(id, clip),
+    face: (id, towards) => {
+      engine.faceActor(id, towards)
+    },
+    setActive: (id) => {
+      engine.setActiveActor(id)
+    },
+    showCells: (cells) => {
+      engine.showCells(cells)
+    },
+  }
+  const combat = startCombat(
+    engine.walkable,
+    createRng(seed),
+    units.map(({ character, position }) => ({ character, position })),
+  )
+  session = new CombatSession(
+    combat,
+    stage,
+    Object.fromEntries(units.map((unit) => [unit.character.id, unit.clips])),
+    (view) => {
+      if (!unmounted) emit('combat', view)
+    },
+  )
+  void session.start()
+}
+
+/**
+ * Inputs of the combat: the engine's, except that a left click goes to the
+ * session (the character or the cell under the cursor) and a right click
+ * does nothing.
+ */
+function combatInputs(engine: Engine): InputTarget {
+  return {
+    cameraRig: engine.cameraRig,
+    setPointer: (x, y) => {
+      engine.setPointer(x, y)
+    },
+    clearPointer: () => {
+      engine.clearPointer()
+    },
+    get gridVisible() {
+      return engine.gridVisible
+    },
+    setGridVisible: (visible) => {
+      engine.setGridVisible(visible)
+    },
+    toggleProbe: (id) => {
+      engine.toggleProbe(id)
+    },
+    resetView: () => {
+      engine.resetView()
+    },
+    select: () => {
+      const id = engine.actorAtCursor()
+      const cell = engine.hoveredHit?.surface
+      if (id) void session?.clickUnit(id)
+      else if (cell) void session?.clickCell(cell)
+    },
+    command: () => undefined,
+  }
+}
 
 watch(
   () => props.timeOfDay,
@@ -216,12 +341,17 @@ watch(
 defineExpose({
   /** Play a library clip on the character (action bar); false if not played. */
   playClip: (name: string): boolean => engine?.playClip(name) ?? false,
+  /** The player picked an action of the combat panel. */
+  combatAction: (action: CombatAction): void => {
+    void session?.[action]()
+  },
 })
 
 onBeforeUnmount(() => {
   unmounted = true
   unbindInputs?.()
   unbindInputs = null
+  session = null
   engine?.dispose()
   engine = null
 })

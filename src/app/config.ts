@@ -52,7 +52,7 @@ export const config = {
  *
  * - `?forceWebGL=1` forces the WebGL 2 backend to test the fallback path.
  * - `?map=<id>` picks a test map (`river` by default, `flat`,
- *   `kitchen-sink`, `bridges`).
+ *   `kitchen-sink`, `bridges`, `arena`: the combat prototype).
  * - `?seed=<integer>` sets the seed of procedural maps (`river`); without
  *   it, each launch rolls a random seed (`random`, for tests).
  * - `?size=<cells>` changes the edge length of procedural maps (8 to 128;
