@@ -33,6 +33,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     watch: usePolling ? { usePolling: true, interval: 200 } : {},
+    allowedHosts: ['wsl-actimage.taila9f149.ts.net'],
   },
   optimizeDeps: {
     // Pre-bundled dependencies (Three.js, Vue) are served minified: the dev
