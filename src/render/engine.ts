@@ -346,6 +346,7 @@ export class Engine {
       mesher,
       this.layerMaterials.materials,
       this.stencilMaterials,
+      this.layerMaterials.outlines,
     )
     this.scene.add(this.sectionPlane.mesh)
     this.scene.add(this.chunks.group)
@@ -824,6 +825,7 @@ export class Engine {
     this.stencilMaterials.back.dispose()
     this.stencilMaterials.front.dispose()
     for (const material of Object.values(this.layerMaterials.materials)) material.dispose()
+    for (const material of Object.values(this.layerMaterials.outlines)) material.dispose()
     // dispose() is async in WebGPURenderer; nothing to wait for on teardown.
     void this.handle.renderer.dispose()
   }

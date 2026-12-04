@@ -40,11 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Character shading: the toon material is now a port of the owner's GLSL
   toon shader to node materials, with its "Mika and the Witch's Mountain"
-  preset, no specular spot and a 0.0015 outline that follows the colour
+  preset, no specular spot and an outline that follows the colour
   of the texture.
 - Scenery shading: terrain, blocks, water, foliage, ground decoration and
   props use the same cel lighting as the characters (two tones, crisp
-  shadows in the shade's colour, no ambient), without rim or outline.
+  shadows in the shade's colour, no ambient), without rim. Terrain,
+  blocks and props also get the coloured outline (an inverted hull along
+  normals averaged over hard edges); water and leaf or grass cards do not.
+- Outline thickness: 0.001 (was 0.0015).
 - Goblin: new model (`assets-src/models/goblin.glb`). Its guard now
   follows the model's own leg and arm lengths instead of fixed targets.
 - Model conversion (`humanoid.load_normalised`): a transform carried by

@@ -375,8 +375,10 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   visible chunks; measure it with probe `1`). Toon shading, shared by
   the scenery: every chunk layer material gets the same lighting model
   through `applyCelLighting` (surface colour from the material's own
-  colour node, no rim, no outline), so the hemisphere ambient no longer
-  reaches them
+  colour node, no rim), so the hemisphere ambient no longer reaches
+  them; terrain, blocks and props also draw the outline hull
+  (`createSceneryOutlineMaterial`, a companion mesh per chunk layer
+  pushed along `meshing/outlineNormals.ts`)
   (`actors/toonMaterial.ts`): a TSL port of the owner's GLSL toon shader,
   with its "Mika and the Witch's Mountain" preset without the specular
   spot. A custom lighting model takes everything from the first
@@ -384,7 +386,7 @@ trees and grid. Shadow quality barely changes GPU time; `high` costs about
   thresholded to the same shade, the shade derived per pixel from the
   texture in HSL (darker, more saturated, cooled towards blue-violet), a
   rim of light, and the result dimmed with the light at night. The
-  outline follows the texture's colour (a very dark tone of it), 0.0015
+  outline follows the texture's colour (a very dark tone of it), 0.001
   world unit per unit of distance to the camera, drawn as an inverted hull
   (a second skinned mesh on the same geometry and skeleton, pushed out
   along the skinned normals, back faces only). The selection ring is laid

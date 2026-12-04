@@ -12,7 +12,7 @@
 import { positionWorld, uniform } from 'three/tsl'
 import { GreaterEqualStencilFunc, KeepStencilOp, type UniformNode } from 'three/webgpu'
 import { STENCIL_BASE } from './sectionCap'
-import type { LayerMaterials } from './chunkRenderer'
+import type { LayerMaterials, OutlineMaterials } from './chunkRenderer'
 import { createDetailTexture } from './detailTexture'
 import { createFoliageMaterial } from './foliageMaterial'
 import { createGridOpacity, type GridOpacity } from './gridOverlay'
@@ -23,12 +23,18 @@ import { createPropsMaterial, createScatterMaterial } from './scatterMaterial'
 import { createBlocksMaterial } from './blocksMaterial'
 import { createHoverCell, createTerrainMaterial, type HoverCell } from './terrainMaterial'
 import { createWaterMaterial } from './waterMaterial'
-import { applyCelLighting } from './actors/toonMaterial'
+import { applyCelLighting, createSceneryOutlineMaterial } from './actors/toonMaterial'
 import { encodeOutput } from './outputEncoding'
 
 /** Layer materials and the controls they share. */
 export interface LayerMaterialSet {
   readonly materials: LayerMaterials
+  /**
+   * Outline of the solid layers (terrain, blocks, props). The water and
+   * the alpha-tested cards (foliage, ground decoration) have none: a hull
+   * pushed along the normals needs a closed shape.
+   */
+  readonly outlines: OutlineMaterials
   /** Grid opacity (1 visible, 0 hidden), read by the terrain, blocks and water shaders. */
   readonly gridOpacity: GridOpacity
   /** Main light values for shader-side light effects (water sheen). */
@@ -64,10 +70,15 @@ export function createLayerMaterials(gridVisible: boolean): LayerMaterialSet {
     scatter: createScatterMaterial(leaves),
     props: createPropsMaterial(noise),
   }
+  const outlines = {
+    terrain: createSceneryOutlineMaterial(materials.terrain),
+    blocks: createSceneryOutlineMaterial(materials.blocks),
+    props: createSceneryOutlineMaterial(materials.props),
+  }
+  // Same cel lighting as the characters.
+  for (const material of Object.values(materials)) applyCelLighting(material)
   // One mask for every layer: keep only what lies below the cut.
-  for (const material of Object.values(materials)) {
-    // Same cel lighting as the characters.
-    applyCelLighting(material)
+  for (const material of [...Object.values(materials), ...Object.values(outlines)]) {
     encodeOutput(material)
     material.maskNode = positionWorld.y.lessThan(cutHeight)
     // Never drawn where the cut section says "inside matter" (stencil above
@@ -81,5 +92,5 @@ export function createLayerMaterials(gridVisible: boolean): LayerMaterialSet {
     material.stencilZFail = KeepStencilOp
     material.stencilZPass = KeepStencilOp
   }
-  return { materials, gridOpacity, light, cutHeight, hover }
+  return { materials, outlines, gridOpacity, light, cutHeight, hover }
 }

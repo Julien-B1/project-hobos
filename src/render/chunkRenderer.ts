@@ -8,6 +8,7 @@
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh, type Material } from 'three/webgpu'
 import type { VoxelMap } from '@/core/voxelMap'
+import { outlineNormals } from './meshing/outlineNormals'
 import { FOLIAGE_CARD_REACH } from './meshing/treeMesher'
 import {
   addStencilCompanions,
@@ -35,6 +36,9 @@ import {
 /** Materials used to draw each render layer. */
 export type LayerMaterials = Readonly<Record<MeshLayer, Material>>
 
+/** Outline materials of the layers that have one (`actors/toonMaterial.ts`). */
+export type OutlineMaterials = Readonly<Partial<Record<MeshLayer, Material>>>
+
 /** Owns the chunk meshes of one map. Add {@link ChunkRenderer.group} to the scene. */
 export class ChunkRenderer {
   /** Parent of every chunk mesh. */
@@ -51,12 +55,15 @@ export class ChunkRenderer {
    *   engine owns and disposes them).
    * @param stencil Materials of the cut section's stencil companions
    *   (`sectionCap.ts`), added to the solid layers' meshes; none when null.
+   * @param outlines Outline material per layer: each mesh of such a layer
+   *   gets a companion drawing its outline hull.
    */
   constructor(
     private readonly map: VoxelMap,
     private readonly mesher: LayeredMesher,
     private readonly materials: LayerMaterials,
     private readonly stencil: StencilMaterials | null = null,
+    private readonly outlines: OutlineMaterials = {},
   ) {
     this.group.name = 'chunks'
   }
@@ -151,7 +158,8 @@ export class ChunkRenderer {
         }
         continue
       }
-      const geometry = toGeometry(part)
+      const outline = this.outlines[layer]
+      const geometry = toGeometry(part, outline !== undefined)
       // Foliage positions are card centres; the shader spreads the corners.
       if (layer === 'foliage' && geometry.boundingSphere) {
         geometry.boundingSphere.radius += FOLIAGE_CARD_REACH
@@ -163,6 +171,11 @@ export class ChunkRenderer {
         old.geometry.dispose()
         old.geometry = geometry
         syncCompanions(old)
+        for (const child of old.children) {
+          if (child instanceof Mesh && child.userData.outlineCompanion === true) {
+            child.geometry = geometry
+          }
+        }
         next[layer] = old
         continue
       }
@@ -177,6 +190,16 @@ export class ChunkRenderer {
       // it; a shadow on the surface as well would show twice, offset.
       mesh.receiveShadow = layer !== 'water'
       if (this.stencil && SOLID.has(layer)) addStencilCompanions(mesh, this.stencil, this.sectionOn)
+      if (outline) {
+        // Child of the layer's mesh: hidden with it, same geometry.
+        const hull = new Mesh(geometry, outline)
+        hull.name = `${mesh.name} outline`
+        hull.castShadow = false
+        hull.receiveShadow = false
+        hull.userData.outlineCompanion = true
+        hull.raycast = () => undefined
+        mesh.add(hull)
+      }
       mesh.visible = !this.hidden.has(layer)
       this.group.add(mesh)
       next[layer] = mesh
@@ -188,13 +211,20 @@ export class ChunkRenderer {
   }
 }
 
-/** Upload mesher output into a BufferGeometry. */
-function toGeometry(data: MeshData): BufferGeometry {
+/**
+ * Upload mesher output into a BufferGeometry; with `outlined`, also the
+ * `outlineNormal` attribute of the outline hull.
+ */
+function toGeometry(data: MeshData, outlined: boolean): BufferGeometry {
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(data.positions, 3))
   geometry.setAttribute('normal', new BufferAttribute(data.normals, 3))
   geometry.setAttribute('color', new BufferAttribute(data.colors, 3))
   geometry.setIndex(new BufferAttribute(data.indices, 1))
+  if (outlined) {
+    const hull = outlineNormals(data.positions, data.normals)
+    geometry.setAttribute('outlineNormal', new BufferAttribute(hull, 3))
+  }
   if (data.weights) {
     // Split the 8 weights per vertex into two vec4 attributes for the shader.
     const count = data.positions.length / 3

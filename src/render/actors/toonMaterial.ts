@@ -1,7 +1,8 @@
 /**
  * Cel shading for characters, their weapons and, through
- * {@link applyCelLighting}, the scenery (terrain, blocks, water, foliage,
- * ground decoration, props): two flat tones, sharp cast
+ * {@link applyCelLighting} and {@link createSceneryOutlineMaterial}, the
+ * scenery (terrain, blocks, water, foliage, ground decoration, props; the
+ * outline on the solid layers only): two flat tones, sharp cast
  * shadows of the same colour as the shade, a shade derived from the surface
  * colour (darker, more saturated, cooled), a rim of light and a thin
  * outline that follows the colour of the texture.
@@ -32,6 +33,7 @@
  * (`cutSupported.ts`).
  */
 import {
+  attribute,
   cameraPosition,
   clamp,
   diffuseColor,
@@ -98,7 +100,7 @@ const COOL_HUE = 0.7
  * Outline thickness per unit of distance to the camera, in world units:
  * about constant on screen at any zoom.
  */
-const OUTLINE_THICKNESS = 0.0015
+const OUTLINE_THICKNESS = 0.001
 
 /** Light intensity (colour times intensity) at which a character is at full brightness. */
 const DAYLIGHT = 2.6
@@ -243,11 +245,30 @@ class CelNodeMaterial extends MeshToonNodeMaterial {
  * tones from the first directional light, cast shadows in the shade's
  * colour, no ambient, no specular. The surface colour is the material's
  * own (`colorNode`, after its vertex colours and textures); its emissive
- * stays. No rim (it would light whole faces seen at a grazing angle) and
- * no outline (the scenery has hard edges, where an inverted hull opens).
+ * stays. No rim: it would light whole faces seen at a grazing angle.
  */
 export function applyCelLighting<M extends NodeMaterial>(material: M): M {
   material.setupLightingModel = () => new CelLightingModel(diffuseColor.rgb, false)
+  return material
+}
+
+/**
+ * Outline material of a scenery layer drawn with `source`: the same mesh
+ * pushed out along its `outlineNormal` attribute (averaged over hard
+ * edges, `meshing/outlineNormals.ts`), back faces only, in a dark tone of
+ * the colour `source` gives the surface. Chunk meshes have an identity
+ * transform: local space is the world. The source's colour is evaluated
+ * only on the pixels of the outline itself.
+ */
+export function createSceneryOutlineMaterial(source: NodeMaterial): MeshBasicNodeMaterial {
+  const material = new MeshBasicNodeMaterial({ side: BackSide })
+  material.name = `${source.name} outline`
+  const surface = source.colorNode as Node<'vec3'> | null
+  material.colorNode = deriveTone(surface ? surface.rgb : vec3(1, 1, 1), OUTLINE_TONE)
+  const distance = positionLocal.distance(cameraPosition)
+  material.positionNode = positionLocal.add(
+    attribute('outlineNormal', 'vec3').mul(distance.mul(OUTLINE_THICKNESS)),
+  )
   return material
 }
 
