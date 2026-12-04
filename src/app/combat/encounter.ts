@@ -13,6 +13,11 @@ import type { CharacterModelId } from '@/app/config'
 export interface UnitClips {
   /** Its basic attack. */
   readonly attack: string
+  /**
+   * When the blow of the attack clip lands, as a share of its duration
+   * (0 to 1): the target reacts and the damage shows at that moment.
+   */
+  readonly impact: number
   /** Taking a hit. */
   readonly hit: string
   /** Knocked out (held on its last frame). */
@@ -30,7 +35,13 @@ export interface EncounterUnit {
 }
 
 /** Both units fight with a sword and play the sword clips of the library. */
-const SWORD_CLIPS: UnitClips = { attack: 'sword_slash', hit: 'sword_hit', defeat: 'sword_defeat' }
+const SWORD_CLIPS: UnitClips = {
+  attack: 'sword_slash',
+  // sword_slash: the cut lands on frame 14 of 38.
+  impact: 0.37,
+  hit: 'sword_hit',
+  defeat: 'sword_defeat',
+}
 
 /** A fresh encounter (new characters at full hit points). The arena floor is at level 0. */
 export function createPocEncounter(): EncounterUnit[] {

@@ -38,6 +38,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Rules: the movement of a turn (5 cells) can be split into several moves,
+  before and after the action (`Combatant.movementLeft` replaces `moved`);
+  `reachableBy` gives what any character could reach.
+- Combat prototype: the target's reaction, its hit points and a rising
+  number ("MISS" on a failed attack) are shown when the blow lands instead
+  of after the attack clip; hovering a character marks its reach with
+  corner marks; a combat tracker on the right replaces the cards at the
+  top (turn order, hit points, movement left).
 - Character shading: the toon material is now a port of the owner's GLSL
   toon shader to node materials, with its "Mika and the Witch's Mountain"
   preset, no specular spot and an outline that follows the colour

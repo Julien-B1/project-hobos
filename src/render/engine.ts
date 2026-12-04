@@ -35,7 +35,7 @@ import { NO_CUT, createLayerMaterials, type LayerMaterialSet } from './materials
 import { NO_HOVER } from './terrainMaterial'
 import { SectionPlane, createStencilMaterials, type StencilMaterials } from './sectionCap'
 import { createRenderer, type RenderBackend, type RendererHandle } from './createRenderer'
-import { CellMarks, MARK_INSET } from './cellMarks'
+import { CellMarks, MARK_INSET, type CellMark } from './cellMarks'
 import { SurfaceHighlight, type SurfaceSampler } from './highlight'
 import { materialColor } from './materialPalette'
 import { BlockyMesher, HybridMesher, isTerrainVoxel } from './meshing/hybridMesher'
@@ -319,6 +319,9 @@ export class Engine {
   private readonly actors = new Map<string, Actor>()
   /** Marks on the cells the app points out (reachable cells). */
   private readonly cellMarks: CellMarks
+  private readonly cornerMarks: CellMarks
+  /** Pending {@link Engine.wait} calls: scene time left, in seconds. */
+  private timers: { left: number; resolve: () => void }[] = []
   /** Downward ray finding the ground under the character. */
   private readonly groundRay = new Raycaster()
 
@@ -353,6 +356,8 @@ export class Engine {
     this.scene.add(this.highlight.mesh)
     this.cellMarks = new CellMarks(this.layerMaterials.cutHeight)
     this.scene.add(this.cellMarks.mesh)
+    this.cornerMarks = new CellMarks(this.layerMaterials.cutHeight, 'corners')
+    this.scene.add(this.cornerMarks.mesh)
     const terrain = options.mesher === 'faceted' ? isTerrainVoxel : (): boolean => false
     this.cutCap = new CutCap(options.map, new CapMesher(terrain, materialColor))
     this.scene.add(this.cutCap.mesh)
@@ -590,6 +595,40 @@ export class Engine {
     return this.stillActor(actor)
   }
 
+  /** Duration of a library clip on an actor, in seconds; 0 when it cannot be played. */
+  actorClipDuration(id: string, clip: string): number {
+    return this.actors.get(id)?.character.clipDuration(clip) ?? 0
+  }
+
+  /**
+   * A promise resolved after `seconds` of the scene's time (the time the
+   * animations advance by, which slow frames do not make jump).
+   */
+  wait(seconds: number): Promise<void> {
+    if (seconds <= 0) return Promise.resolve()
+    return new Promise((resolve) => {
+      this.timers.push({ left: seconds, resolve })
+    })
+  }
+
+  /**
+   * Where an actor is on the canvas, in CSS pixels from its top-left
+   * corner: the point `height` world units above its feet. Null when the
+   * actor is unknown or behind the camera.
+   */
+  actorScreenPoint(id: string, height: number): { x: number; y: number } | null {
+    const actor = this.actors.get(id)
+    if (!actor) return null
+    const point = actor.character.root.position.clone()
+    point.y += height
+    point.project(this.rig.camera)
+    if (point.z > 1) return null
+    return {
+      x: ((point.x + 1) / 2) * this.canvas.clientWidth,
+      y: ((1 - point.y) / 2) * this.canvas.clientHeight,
+    }
+  }
+
   /** Turn an actor towards the centre of a stand's cell. */
   faceActor(id: string, towards: Stand): void {
     this.actors.get(id)?.character.face(towards.x + 0.5, towards.z + 0.5)
@@ -613,16 +652,27 @@ export class Engine {
 
   /** Mark cells on the ground (the cells a combatant can move to); none hides the marks. */
   showCells(cells: readonly MarkedCell[]): void {
-    this.cellMarks.show(
-      cells.map(({ stand, color }) => {
-        const top = (stand.y + 1) * VOXEL_HEIGHT
-        const at = (fx: number, fz: number): number =>
-          this.groundAt(stand.x + fx, stand.z + fz, top)?.y ?? top
-        const a = MARK_INSET
-        const b = 1 - MARK_INSET
-        return { x: stand.x, z: stand.z, color, heights: [at(a, a), at(b, a), at(a, b), at(b, b)] }
-      }),
-    )
+    this.cellMarks.show(this.marksOf(cells))
+  }
+
+  /**
+   * Mark cells with an "L" at each of their corners (what a character
+   * could reach), over the marks of {@link showCells}; none hides them.
+   */
+  showCellCorners(cells: readonly MarkedCell[]): void {
+    this.cornerMarks.show(this.marksOf(cells))
+  }
+
+  /** Marks of cells, with the heights of the drawn ground at their corners. */
+  private marksOf(cells: readonly MarkedCell[]): CellMark[] {
+    return cells.map(({ stand, color }) => {
+      const top = (stand.y + 1) * VOXEL_HEIGHT
+      const at = (fx: number, fz: number): number =>
+        this.groundAt(stand.x + fx, stand.z + fz, top)?.y ?? top
+      const a = MARK_INSET
+      const b = 1 - MARK_INSET
+      return { x: stand.x, z: stand.z, color, heights: [at(a, a), at(b, a), at(a, b), at(b, b)] }
+    })
   }
 
   /** A promise resolved by the frame loop once `actor` stands still. */
@@ -820,6 +870,7 @@ export class Engine {
     this.character?.dispose()
     for (const actor of this.actors.values()) actor.character.dispose()
     this.cellMarks.dispose()
+    this.cornerMarks.dispose()
     this.cutCap.dispose()
     this.sectionPlane.dispose()
     this.stencilMaterials.back.dispose()
@@ -841,6 +892,15 @@ export class Engine {
       const walking = character.walking
       character.update(Math.min(dt, MAX_FRAME_DT), (x, z, nearY) => this.groundAt(x, z, nearY))
       if (walking !== character.walking) this.publishCharacter()
+    }
+    if (this.timers.length > 0) {
+      const due: (() => void)[] = []
+      this.timers = this.timers.filter((timer) => {
+        timer.left -= Math.min(dt, MAX_FRAME_DT)
+        if (timer.left <= 0) due.push(timer.resolve)
+        return timer.left > 0
+      })
+      for (const resolve of due) resolve()
     }
     for (const actor of this.actors.values()) {
       const c = actor.character

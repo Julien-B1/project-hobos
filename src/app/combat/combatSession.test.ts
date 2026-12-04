@@ -7,6 +7,7 @@ import {
   CombatSession,
   DANGER_COLOR,
   MOVE_COLOR,
+  REACH_COLOR,
   type CombatStage,
   type CombatView,
 } from './combatSession'
@@ -24,10 +25,15 @@ function scripted(...values: number[]): Rng {
 }
 
 /** A stage that shows nothing and records what it was asked. */
-function recorder(): CombatStage & { calls: string[]; cells: { stand: Stand; color: number }[] } {
+function recorder(): CombatStage & {
+  calls: string[]
+  cells: { stand: Stand; color: number }[]
+  reach: { stand: Stand; color: number }[]
+} {
   const stage = {
     calls: [] as string[],
     cells: [] as { stand: Stand; color: number }[],
+    reach: [] as { stand: Stand; color: number }[],
     walk: (id: string, path: readonly Stand[]) => {
       const end = path[path.length - 1]
       stage.calls.push(`walk ${id} ${end?.x},${end?.z}`)
@@ -43,6 +49,17 @@ function recorder(): CombatStage & { calls: string[]; cells: { stand: Stand; col
     },
     showCells: (cells: readonly { stand: Stand; color: number }[]) => {
       stage.cells = [...cells]
+    },
+    showReach: (cells: readonly { stand: Stand; color: number }[]) => {
+      stage.reach = [...cells]
+    },
+    clipDuration: () => 1,
+    wait: (seconds: number) => {
+      stage.calls.push(`wait ${seconds}`)
+      return Promise.resolve()
+    },
+    popup: (id: string, text: string, kind: string) => {
+      stage.calls.push(`popup ${id} ${text} ${kind}`)
     },
   }
   return stage
@@ -98,12 +115,18 @@ describe('CombatSession', () => {
     await session.start()
     await session.clickCell({ x: 8, y: 0, z: 8 })
     expect(stage.calls).toContain('walk fighter 8,8')
-    expect(session.view().can.move).toBe(false)
+    // 4 of the 5 cells walked: one more cell, in a second move.
+    expect(unit(session.view(), 'fighter').movementLeft).toBe(1)
+    expect(session.view().can.move).toBe(true)
     expect(session.view().can.defend).toBe(true)
-    expect(stage.cells).toEqual([])
+    expect(stage.cells).toHaveLength(8)
     // Out of reach: nothing happens.
     await session.clickCell({ x: 15, y: 0, z: 15 })
     expect(stage.calls.filter((c) => c.startsWith('walk'))).toHaveLength(1)
+    await session.clickCell({ x: 9, y: 0, z: 8 })
+    expect(stage.calls).toContain('walk fighter 9,8')
+    expect(session.view().can.move).toBe(false)
+    expect(stage.cells).toEqual([])
   })
 
   it('attacks the adjacent goblin, then the goblin answers', async () => {
@@ -128,6 +151,58 @@ describe('CombatSession', () => {
     expect(view.round).toBe(2)
     expect(stage.calls).toContain('play goblin sword_slash')
     expect(view.log.some((line) => line.startsWith('Goblin hits Fighter'))).toBe(true)
+  })
+
+  it('shows the damage and the reaction when the blow lands', async () => {
+    const { session, stage, views } = setup([20, 1, 15, 5], {
+      fighter: { x: 5, y: 0, z: 8 },
+      goblin: { x: 6, y: 0, z: 8 },
+    })
+    await session.start()
+    const before = views.length
+    await session.clickUnit('goblin')
+    const swing = stage.calls.indexOf('play fighter sword_slash')
+    const landed = stage.calls.indexOf('wait 0.37')
+    const popup = stage.calls.indexOf('popup goblin 8 damage')
+    const reaction = stage.calls.indexOf('play goblin sword_hit')
+    expect(swing).toBeGreaterThanOrEqual(0)
+    expect(landed).toBeGreaterThan(swing)
+    expect(popup).toBeGreaterThan(landed)
+    expect(reaction).toBeGreaterThan(popup)
+    // The hit point bar waits for the blow: the first view of the attack still shows 14.
+    const during = views[before + 1]
+    expect(during && unit(during, 'goblin').hp).toBe(14)
+    expect(unit(session.view(), 'goblin').hp).toBe(6)
+  })
+
+  it('pops MISS on a failed attack', async () => {
+    const { session, stage } = setup([20, 1, 2], {
+      fighter: { x: 5, y: 0, z: 8 },
+      goblin: { x: 6, y: 0, z: 8 },
+    })
+    await session.start()
+    await session.clickUnit('goblin')
+    expect(stage.calls).toContain('popup goblin MISS miss')
+    expect(stage.calls).not.toContain('play goblin sword_hit')
+  })
+
+  it('marks by corners where a hovered character could go', async () => {
+    const { session, stage } = setup([20, 1])
+    await session.start()
+    session.hoverUnit('goblin')
+    // 5 cells around (11, 8) on the 16 x 16 arena: x 6 to 15, z 3 to 13, minus its own cell.
+    expect(stage.reach).toHaveLength(10 * 11 - 1)
+    expect(stage.reach.every((c) => c.color === REACH_COLOR.other)).toBe(true)
+    session.hoverUnit('fighter')
+    expect(stage.reach.every((c) => c.color === REACH_COLOR.party)).toBe(true)
+    session.hoverUnit(null)
+    expect(stage.reach).toEqual([])
+  })
+
+  it('lists the characters in the order they will play', async () => {
+    const { session } = setup([20, 1])
+    await session.start()
+    expect(session.view().turnOrder).toEqual(['fighter', 'goblin'])
   })
 
   it('marks the cells that provoke an attack of opportunity', async () => {

@@ -23,6 +23,7 @@ import {
   isAdjacent,
   move,
   reachable,
+  reachableBy,
   recoverAfterVictory,
   startCombat,
   useAbility,
@@ -199,15 +200,29 @@ describe('reachable', () => {
 })
 
 describe('move', () => {
-  it('moves once per turn, within reach', () => {
+  it('moves within reach, in as many moves as the movement allows', () => {
     const combat = duel(at(0, 11))
     expect(() => move(combat, at(11, 5))).toThrow(CombatError)
     const result = move(combat, at(8, 5))
     expect(result.path).toHaveLength(4)
     expect(result.opportunityAttacks).toEqual([])
     expect(currentCombatant(combat).position).toEqual(at(8, 5))
+    // 3 of the 5 cells are spent: 2 are left, before or after the action.
+    expect(currentCombatant(combat).movementLeft).toBe(2)
+    expect(() => move(combat, at(11, 5))).toThrow(CombatError)
+    defend(combat)
+    move(combat, at(10, 5))
+    expect(currentCombatant(combat).movementLeft).toBe(0)
     expect(reachable(combat).size).toBe(0)
-    expect(() => move(combat, at(7, 5))).toThrow(CombatError)
+    expect(() => move(combat, at(9, 5))).toThrow(CombatError)
+  })
+
+  it('shows what any character could reach', () => {
+    const combat = duel(at(0, 11))
+    const other = nth(combat, 1)
+    expect(reachableBy(combat, other, 5).has(standKey(at(5, 11)))).toBe(true)
+    expect(reachableBy(combat, other, 5).has(standKey(at(6, 11)))).toBe(false)
+    expect(reachableBy(combat, other, 0).size).toBe(0)
   })
 
   it('provokes an attack of opportunity when leaving the reach of an enemy', () => {
@@ -433,7 +448,11 @@ describe('endTurn', () => {
     endTurn(combat)
     expect(currentCombatant(combat).character.id).toBe('hero')
     expect(combat.round).toBe(2)
-    expect(currentCombatant(combat)).toMatchObject({ moved: false, acted: false, defending: false })
+    expect(currentCombatant(combat)).toMatchObject({
+      movementLeft: 5,
+      acted: false,
+      defending: false,
+    })
   })
 
   it('gives back the attack of opportunity each turn', () => {

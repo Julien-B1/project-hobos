@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MARK_INSET, buildMarksGeometry } from './cellMarks'
+import { MARK_INSET, buildCornersGeometry, buildMarksGeometry } from './cellMarks'
 
 describe('buildMarksGeometry', () => {
   it('builds one inset quad per cell at the given heights', () => {
@@ -21,5 +21,26 @@ describe('buildMarksGeometry', () => {
 
   it('is empty without marks', () => {
     expect(buildMarksGeometry([]).getAttribute('position').count).toBe(0)
+  })
+})
+
+describe('buildCornersGeometry', () => {
+  it('builds two quads per corner, inside the mark, on the slope', () => {
+    const geometry = buildCornersGeometry([{ x: 2, z: 3, heights: [0, 0, 1, 1], color: 0xffffff }])
+    const position = geometry.getAttribute('position')
+    expect(position.count).toBe(4 * 2 * 4)
+    expect(geometry.getIndex()?.count).toBe(4 * 2 * 6)
+    let lowest = Infinity
+    let highest = -Infinity
+    for (let i = 0; i < position.count; i++) {
+      expect(position.getX(i)).toBeGreaterThanOrEqual(2 + MARK_INSET - 1e-6)
+      expect(position.getX(i)).toBeLessThanOrEqual(3 - MARK_INSET + 1e-6)
+      expect(position.getZ(i)).toBeGreaterThanOrEqual(3 + MARK_INSET - 1e-6)
+      expect(position.getZ(i)).toBeLessThanOrEqual(4 - MARK_INSET + 1e-6)
+      lowest = Math.min(lowest, position.getY(i))
+      highest = Math.max(highest, position.getY(i))
+    }
+    // Follows the heights: from the low edge (z) to the high one.
+    expect(highest - lowest).toBeCloseTo(1)
   })
 })

@@ -9,12 +9,25 @@
  * by `planEnemyTurn`.
  *
  * Inputs are ignored while something is being shown (`busy`), when it is
- * not the player's turn and once the combat is over.
+ * not the player's turn and once the combat is over. Hovering a character
+ * always works: it shows where that character could go.
+ *
+ * The rules resolve an attack at once; the screen follows the blow: the
+ * target's reaction, the number over its head and its hit point bar all
+ * change when the attack clip lands (`UnitClips.impact`), not when it
+ * ends.
  */
 import type { Stand } from '@/core/navigation/walkArea'
 import { standKey } from '@/core/navigation/walkArea'
 import { basicAttack } from '@/core/rules/ability'
-import { defense, isKnockedOut, maxHp, weaponOf, type Faction } from '@/core/rules/character'
+import {
+  MOVEMENT,
+  defense,
+  isKnockedOut,
+  maxHp,
+  weaponOf,
+  type Faction,
+} from '@/core/rules/character'
 import {
   abilityTargets,
   canDisengage,
@@ -25,6 +38,7 @@ import {
   endTurn,
   move,
   reachable,
+  reachableBy,
   useAbility,
   type AbilityResult,
   type Combat,
@@ -38,6 +52,15 @@ import type { UnitClips } from './encounter'
 export const MOVE_COLOR = 0x4aa8ff
 /** Colour of a reachable cell whose path provokes an attack of opportunity. */
 export const DANGER_COLOR = 0xff8a3c
+
+/** Colours of the corner marks of a hovered character, by side. */
+export const REACH_COLOR: Readonly<Record<'party' | 'other', number>> = {
+  party: 0xffffff,
+  other: 0xff5a4a,
+}
+
+/** What a number or word popping over a character says. */
+export type PopupKind = 'damage' | 'critical' | 'miss'
 
 /** Lines kept in the log. */
 const LOG_LINES = 8
@@ -54,6 +77,14 @@ export interface CombatStage {
   setActive(id: string | null): void
   /** Mark cells on the ground; none clears the marks. */
   showCells(cells: readonly { readonly stand: Stand; readonly color: number }[]): void
+  /** Mark cells by their corners, over the other marks; none clears them. */
+  showReach(cells: readonly { readonly stand: Stand; readonly color: number }[]): void
+  /** Duration of a clip on a character, in seconds; 0 when it cannot be played. */
+  clipDuration(id: string, clip: string): number
+  /** Resolves after `seconds` of the stage's time. */
+  wait(seconds: number): Promise<void>
+  /** Pop a number or a word over a character; it rises and fades by itself. */
+  popup(id: string, text: string, kind: PopupKind): void
 }
 
 /** A character, for the HUD. */
@@ -61,8 +92,12 @@ export interface UnitView {
   readonly id: string
   readonly name: string
   readonly faction: Faction
+  /** Hit points shown: they follow the blows on the screen, not the rules. */
   readonly hp: number
   readonly maxHp: number
+  /** Cells of movement left this turn (the full movement when it is not its turn). */
+  readonly movementLeft: number
+  readonly movement: number
   readonly defending: boolean
   readonly knockedOut: boolean
   /** Its turn is being played. */
@@ -77,7 +112,13 @@ export interface CombatView {
   readonly playerTurn: boolean
   /** Something is being shown: inputs are ignored. */
   readonly busy: boolean
+  /** Every character, in initiative order. */
   readonly units: readonly UnitView[]
+  /**
+   * Ids in the order they will play, the current character first;
+   * knocked out characters last.
+   */
+  readonly turnOrder: readonly string[]
   /** What the player can do now. */
   readonly can: {
     readonly move: boolean
@@ -94,6 +135,10 @@ export interface CombatView {
 export class CombatSession {
   private busy = false
   private log: string[] = []
+  /** Hit points shown per character id (see the module comment). */
+  private readonly shownHp = new Map<string, number>()
+  /** Character whose reach is shown (hovered), or null. */
+  private hovered: string | null = null
 
   /**
    * @param combat The combat, already started.
@@ -105,7 +150,9 @@ export class CombatSession {
     private readonly stage: CombatStage,
     private readonly clips: Readonly<Record<string, UnitClips>>,
     private readonly onChange: (view: CombatView) => void,
-  ) {}
+  ) {
+    for (const c of combat.order) this.shownHp.set(c.character.id, c.character.hp)
+  }
 
   /** Begin: face the opponents, announce the order, play the enemies' turns if they go first. */
   async start(): Promise<void> {
@@ -157,6 +204,17 @@ export class CombatSession {
     })
   }
 
+  /**
+   * The cursor is over a character (null: over none): mark with corners
+   * the cells it could move to, with the movement it has left on its own
+   * turn, with its whole movement otherwise.
+   */
+  hoverUnit(id: string | null): void {
+    if (id === this.hovered) return
+    this.hovered = id
+    this.showHoverReach()
+  }
+
   /** Action: defend. */
   async defend(): Promise<void> {
     await this.act(() => {
@@ -189,27 +247,38 @@ export class CombatSession {
     const current = currentCombatant(combat)
     const outcome = combatOutcome(combat)
     const free = this.playerTurn() && !this.busy
+    const units = combat.order.map((c): UnitView => {
+      const hp = this.shownHp.get(c.character.id) ?? c.character.hp
+      return {
+        id: c.character.id,
+        name: c.character.name,
+        faction: c.character.faction,
+        hp,
+        maxHp: maxHp(c.character),
+        movementLeft: c === current ? c.movementLeft : MOVEMENT,
+        movement: MOVEMENT,
+        defending: c.defending,
+        knockedOut: hp <= 0,
+        active: c === current && outcome === 'ongoing',
+      }
+    })
+    // From the current character on, wrapping around the initiative order.
+    const upcoming = [...units.slice(combat.turnIndex), ...units.slice(0, combat.turnIndex)]
     return {
       round: combat.round,
       outcome,
       playerTurn: this.playerTurn(),
       busy: this.busy,
-      units: combat.order.map((c) => ({
-        id: c.character.id,
-        name: c.character.name,
-        faction: c.character.faction,
-        hp: c.character.hp,
-        maxHp: maxHp(c.character),
-        defending: c.defending,
-        knockedOut: isKnockedOut(c.character),
-        active: c === current && outcome === 'ongoing',
-      })),
+      units,
+      turnOrder: [
+        ...upcoming.filter((u) => !u.knockedOut),
+        ...upcoming.filter((u) => u.knockedOut),
+      ].map((u) => u.id),
       can: {
-        move: free && !current.moved,
+        move: free && current.movementLeft > 0,
         attack: free && !current.acted && this.attackTargets().length > 0,
         defend: free && !current.acted,
-        // Only useful before the move it protects.
-        disengage: free && !current.moved && canDisengage(combat),
+        disengage: free && current.movementLeft > 0 && canDisengage(combat),
         endTurn: free,
       },
       log: this.log,
@@ -260,6 +329,7 @@ export class CombatSession {
     this.busy = false
     this.stage.setActive(outcome === 'ongoing' ? currentCombatant(this.combat).character.id : null)
     this.showReach()
+    this.showHoverReach()
     this.publish()
   }
 
@@ -304,7 +374,12 @@ export class CombatSession {
     if (!fell) await this.stage.walk(mover.character.id, result.path)
   }
 
-  /** Show an attack already resolved: both turn, the attack clip, then the hit or the defeat. */
+  /**
+   * Show an attack already resolved: both turn, the attack clip starts,
+   * and when its blow lands the damage (or "MISS") pops over the target,
+   * its hit points change and it reacts (hit or defeat clip). Ends when
+   * both clips have.
+   */
   private async showAttack(result: AbilityResult): Promise<void> {
     const user = result.user.character
     const target = result.target.character
@@ -312,11 +387,27 @@ export class CombatSession {
     this.stage.face(target.id, result.user.position)
     this.say(describeAttack(result))
     this.publish()
-    await this.stage.play(user.id, this.clips[user.id]?.attack ?? '')
-    if (!result.check?.success) return
+    const clips = this.clips[user.id]
+    const attack = clips?.attack ?? ''
+    const swing = this.stage.play(user.id, attack)
+    await this.stage.wait(this.stage.clipDuration(user.id, attack) * (clips?.impact ?? 1))
+    if (!result.check?.success) {
+      this.stage.popup(target.id, 'MISS', 'miss')
+      await swing
+      return
+    }
+    this.stage.popup(
+      target.id,
+      String(result.damage),
+      result.check.critical ? 'critical' : 'damage',
+    )
+    this.shownHp.set(target.id, Math.max(0, (this.shownHp.get(target.id) ?? 0) - result.damage))
     this.publish()
-    const clips = this.clips[target.id]
-    await this.stage.play(target.id, (result.knockedOut ? clips?.defeat : clips?.hit) ?? '')
+    const reaction = this.clips[target.id]
+    await Promise.all([
+      swing,
+      this.stage.play(target.id, (result.knockedOut ? reaction?.defeat : reaction?.hit) ?? ''),
+    ])
   }
 
   /** Mark the cells the player's character can move to. */
@@ -330,6 +421,20 @@ export class CombatSession {
         stand: o.stand,
         color: o.provokes > 0 ? DANGER_COLOR : MOVE_COLOR,
       })),
+    )
+  }
+
+  /** Mark by their corners the cells the hovered character could move to. */
+  private showHoverReach(): void {
+    const who = this.combat.order.find((c) => c.character.id === this.hovered)
+    if (!who || combatOutcome(this.combat) !== 'ongoing') {
+      this.stage.showReach([])
+      return
+    }
+    const steps = who === currentCombatant(this.combat) ? who.movementLeft : MOVEMENT
+    const color = who.character.faction === 'enemy' ? REACH_COLOR.other : REACH_COLOR.party
+    this.stage.showReach(
+      [...reachableBy(this.combat, who, steps).values()].map((o) => ({ stand: o.stand, color })),
     )
   }
 

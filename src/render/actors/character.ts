@@ -359,6 +359,11 @@ export class Character implements CutSupported {
     return this.current.loop === LoopOnce && this.current.isRunning()
   }
 
+  /** Duration of a clip in seconds, at its playback speed; 0 when unknown. */
+  clipDuration(name: string): number {
+    return this.clips.find((c) => c.name === name)?.duration ?? 0
+  }
+
   /** Turn towards a point (world x, z) while standing; a walk turns by itself. */
   face(x: number, z: number): void {
     const p = this.root.position

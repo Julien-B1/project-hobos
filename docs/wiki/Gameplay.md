@@ -113,8 +113,10 @@ d20 + attribute + level bonus >= defense (or resistance) of the target
 
 ## Turn
 
-Characters act one by one in initiative order. A turn is **one move and
-one action**, in any order. There is no bonus action.
+Characters act one by one in initiative order. A turn is **a movement and
+one action**. The movement (5 cells) can be split into as many moves as
+wanted, before and after the action, until it is used up. There is no
+bonus action.
 
 Actions:
 
@@ -123,7 +125,8 @@ Actions:
 - **Help**: an adjacent ally has advantage on its next roll.
 - **Defend**: attacks against the character have disadvantage until its
   next turn.
-- **Disengage**: the move of this turn provokes no attack of opportunity.
+- **Disengage**: the moves made after it this turn provoke no attack of
+  opportunity.
 
 **Attack of opportunity**: a step that leaves the reach of an enemy
 (adjacent before the step, not after) triggers that enemy's basic attack,
@@ -201,19 +204,30 @@ In `src/core/rules/` (pure TypeScript, unit-tested):
 `?map=arena` (or the map picker) starts a combat on a flat 16 x 16 grass
 map: one fighter of the player against one goblin, both level 2.
 
-- The cells the fighter can move to are marked: blue, or orange when the
-  way there provokes an attack of opportunity. Click one to move.
+- The cells the fighter can move to with the movement it has left are
+  marked: blue, or orange when the way there provokes an attack of
+  opportunity. Click one to move, as many times as the movement allows.
+- Hovering a character marks with an "L" at each corner the cells it
+  could move to (white for the party, red for an enemy).
 - Click the goblin, or the Attack button, to attack it when adjacent.
   Defend, Disengage and End turn are buttons.
 - The goblin is played by `enemyAi.ts`. The log shows each roll
   (`d20 + bonus = total vs defense`) and the damage.
+- When a blow lands (not when its clip ends), the damage pops over the
+  target in red, or "MISS" in white, and rises as it fades; the target
+  reacts and its hit points change at that moment.
+- The combat tracker on the right lists the characters in the order they
+  will play, the current one first, with hit points and, for the current
+  one, the cells of movement left.
 - `?seed=n` fixes the dice; "Fight again" rolls a new seed.
 
 In the code: `app/combat/combatSession.ts` plays the rules on the engine
 (walks, clips, marked cells) and publishes a view for
 `components/CombatPanel.vue`; `app/combat/encounter.ts` holds the two
-characters; the engine drives several characters by id (`spawnActor`,
-`walkActor`, `playActorClip`, `showCells`).
+characters and, per attack clip, when its blow lands (`impact`); the
+engine drives several characters by id (`spawnActor`, `walkActor`,
+`playActorClip`, `showCells`, `showCellCorners`, `wait`,
+`actorScreenPoint`).
 
 Not started: line of sight and height on the voxels (ranged abilities
 only check the horizontal distance), areas, the Item action, the Help

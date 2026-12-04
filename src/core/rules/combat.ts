@@ -52,11 +52,15 @@ export interface Combatant {
   position: Stand
   /** Initiative rolled at the start: d20 + agi. */
   initiative: number
-  /** The move of the current turn is used. */
-  moved: boolean
+  /**
+   * Cells of movement left this turn ({@link MOVEMENT} at its start). A
+   * turn's movement can be split into several moves, before and after the
+   * action.
+   */
+  movementLeft: number
   /** The action of the current turn is used. */
   acted: boolean
-  /** Took the Disengage action this turn: its move provokes no attack of opportunity. */
+  /** Took the Disengage action this turn: its later moves provoke no attack of opportunity. */
   disengaged: boolean
   /** Took the Defend action: checks of the other side against it have disadvantage until its next turn. */
   defending: boolean
@@ -145,7 +149,7 @@ export function startCombat(
     character,
     position: { ...position },
     initiative: rng.int(1, 20) + initiativeBonus(character),
-    moved: false,
+    movementLeft: MOVEMENT,
     acted: false,
     disengaged: false,
     defending: false,
@@ -216,19 +220,33 @@ export function adjacentAllies(combat: Combat, who: Combatant): Combatant[] {
 }
 
 /**
- * Where the current character can end its move, by stand key
- * (`standKey`); empty when its move is used.
- *
- * A move is at most {@link MOVEMENT} steps of the walk area, each costing
- * 1 (diagonals included). It goes through characters of its side and
- * through knocked out ones, not through standing enemies, and never ends
- * on an occupied stand. Among the paths to a stand, the one provoking the
- * fewest attacks of opportunity is kept, then the shortest.
+ * Where the current character can end a move now, by stand key
+ * (`standKey`): within the movement it has left this turn. Empty when
+ * none is left. See {@link reachableBy}.
  */
 export function reachable(combat: Combat): Map<string, MoveOption> {
   const mover = currentCombatant(combat)
+  return reachableBy(combat, mover, mover.movementLeft)
+}
+
+/**
+ * Where `mover` can go in `steps` cells, by stand key (`standKey`):
+ * {@link reachable} for any character, to show what one could do on its
+ * turn (`steps` = {@link MOVEMENT}).
+ *
+ * Each step of the walk area costs 1 (diagonals included). A move goes
+ * through characters of its side and through knocked out ones, not
+ * through standing enemies, and never ends on an occupied stand. Among
+ * the paths to a stand, the one provoking the fewest attacks of
+ * opportunity is kept, then the shortest.
+ */
+export function reachableBy(
+  combat: Combat,
+  mover: Combatant,
+  steps: number,
+): Map<string, MoveOption> {
   const out = new Map<string, MoveOption>()
-  if (mover.moved || isKnockedOut(mover.character)) return out
+  if (steps <= 0 || isKnockedOut(mover.character)) return out
 
   const occupants = new Map<string, Combatant>()
   for (const c of combat.order) if (c !== mover) occupants.set(standKey(c.position), c)
@@ -246,7 +264,7 @@ export function reachable(combat: Combat): Map<string, MoveOption> {
   // (layers are visited by increasing number of steps).
   const best = new Map<string, Node>([[standKey(start.stand), start]])
   let layer: Node[] = [start]
-  for (let step = 1; step <= MOVEMENT && layer.length > 0; step++) {
+  for (let step = 1; step <= steps && layer.length > 0; step++) {
     const next = new Map<string, Node>()
     for (const node of layer) {
       for (const { stand } of combat.area.neighbours(node.stand)) {
@@ -274,7 +292,9 @@ export function reachable(combat: Combat): Map<string, MoveOption> {
 }
 
 /**
- * Move the current character to a stand of {@link reachable}.
+ * Move the current character to a stand of {@link reachable}. The cells
+ * of the planned path are taken from its movement of the turn; it can
+ * move again with what is left.
  *
  * Each step leaving the reach of a standing enemy (adjacent before the
  * step, not after) triggers that enemy's basic attack, when it is a melee
@@ -282,14 +302,13 @@ export function reachable(combat: Combat): Map<string, MoveOption> {
  * Nothing is triggered after the Disengage action. A character knocked
  * out on the way stops there.
  *
- * @throws CombatError when the move is used or the stand is out of reach.
+ * @throws CombatError when the stand is out of reach of the movement left.
  */
 export function move(combat: Combat, to: Stand): MoveResult {
   const mover = actor(combat)
-  if (mover.moved) throw new CombatError('Move already used this turn')
   const option = reachable(combat).get(standKey(to))
   if (!option) throw new CombatError('Stand out of reach')
-  mover.moved = true
+  mover.movementLeft -= option.path.length - 1
 
   const occupied = new Set(combat.order.filter((c) => c !== mover).map((c) => standKey(c.position)))
   const walked: Stand[] = [mover.position]
@@ -417,8 +436,8 @@ export function canDisengage(combat: Combat): boolean {
 }
 
 /**
- * Action: disengage. The move of this turn provokes no attack of
- * opportunity (take it before moving).
+ * Action: disengage. The moves made after it this turn provoke no attack
+ * of opportunity (take it before moving away).
  *
  * @throws CombatError when the action is used or no enemy is adjacent.
  */
@@ -445,7 +464,7 @@ export function endTurn(combat: Combat): void {
     if (combat.turnIndex === 0) combat.round++
   } while (isKnockedOut(currentCombatant(combat).character))
   const next = currentCombatant(combat)
-  next.moved = false
+  next.movementLeft = MOVEMENT
   next.acted = false
   next.disengaged = false
   next.defending = false
